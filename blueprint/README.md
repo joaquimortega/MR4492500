@@ -16,7 +16,8 @@ Lean: library `MZFock`, namespace `MZFock`; dependency AnalysisToolkit v0.3.0 (M
 | `Interpolation` | (17), (18), Theorem 6.1 = 1.2 (i) | G | Tail |
 | `InterpolationLimits` | Theorem 6.2 = 1.2 (ii) | G | Interpolation, WeakLimits |
 | `NoRieszBasis` | Proposition 6.1 | H | MZToSampling, InterpolationLimits, SamplingToMZ |
-| `Density` | fact (i) of Section 4, Corollaries 4.1, 6.1 | I | SamplingToMZ, Interpolation, FockHypersurfaces |
+| `Lattice`, `DensityTransfer` | lattice counts; from discrete sets to hypersurfaces of `ℂ¹` | I | Tail, FockHypersurfaces |
+| `Density` | fact (i) of Section 4, Corollaries 4.1, 6.1 | I | SamplingToMZ, Interpolation, Lattice, DensityTransfer, FockHypersurfaces |
 | `Bargmann`, `GaborFrames` | Section 7, Theorems 7.1, 1.3 | J | FockHilbert, SamplingToMZ |
 | `UniformEquivalence` | "Equivalently" in Definition 6.1 | K | Interpolation, Distribution |
 

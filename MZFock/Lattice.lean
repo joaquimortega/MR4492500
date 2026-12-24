@@ -11,8 +11,8 @@ public import FockHypersurfaces.Planar
 # Counting the points of a square lattice in a disc
 
 **Provenance.** Copied from the sibling project MR2217685, commit `b69b41f`, file
-`FockHypersurfaces/Sequences/Lattice.lean` (Apache-2.0, same author); only the namespace and the
-import are changed.
+`FockHypersurfaces/Sequences/Lattice.lean` (Apache-2.0, same author); only the namespace, the
+import and the `open` commands are changed.
 -/
 
 open MeasureTheory Metric Set Complex
