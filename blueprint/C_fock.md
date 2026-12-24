@@ -11,3 +11,7 @@ Model: `MR4289270/MZPolynomials/BergmanNorm.lean` (`hasSum_sq_norm_circleAverage
 9. `ℂⁿ⁺¹`: finite sums. `exists_polynomial_fockKernelN`: `polyOfVec (kernelVecN n w)`.
 10. **Point evaluations**: Cauchy–Schwarz for `eval=⟨k_{n,w},c⟩`, `ofL2 c w=⟨k_w,c⟩`.
 11. **Lipschitz.** `f=ofL2 c`, `u_z=e^{-π|z|²/2}k_z`, unit vectors. `|⟨u_z,u_w⟩|=e^{π Re(z w̄)-π|z|²/2-π|w|²/2}=e^{-π|z-w|²/2}`. Choose `|θ|=1` with `⟨u_z,θu_w⟩=|⟨u_z,u_w⟩|`. `||⟨u_z,c⟩|-|⟨u_w,c⟩|| ≤ ‖u_z-θu_w‖‖c‖` and `‖u_z-θu_w‖²=2-2e^{-π|z-w|²/2} ≤ π|z-w|²`.
+
+## Implementation notes (`FockNorm`, items 1–6)
+* Item 2 is proved directly, without `x → ∞`: polar coordinates on `ℂ` and the Gamma integral `integral_rpow_mul_exp_neg_mul_rpow` give `∫_0^∞ 2π r^{2k+1} e^{-πr²} dr = k!/πᵏ`. Items 1 and 2 share the lemma `setLIntegral_circles`.
+* `fockDisc_eq_closedBall` is placed before item 1 in the file.
