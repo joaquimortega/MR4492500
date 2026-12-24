@@ -12,3 +12,8 @@ Suppose `Λ` is both; sampling bounds `A`, `B`; separation `δ` (`IsInterpolatin
 
 **`lowerRiesz_of_lowerMZ`**: A 5 in `ℂⁿ⁺¹` for the finite set; for a subset of `Λ`, coefficients `0`. (`A≤0`: trivial.)
 **`eventually_lt_encard`.** By `succ_le_encard_of_lowerMZ`, `#Λ_n ≥ n+1` for `n≥n₀`. If the claim is false, `#Λ_n=n+1` for infinitely many `n`: `φ₁` strictly increasing (`Filter.extraction_of_frequently_atTop`); `exists_subseq_weaklyConverges` for `Λ∘φ₁` gives `φ₂`, `L`; `φ=φ₁∘φ₂`. (The paper does not say why a weak limit exists.) Theorem 5.1: `L` is sampling. `Λ'_n=Λ_n` if `#Λ_n=n+1`, `∅` if not, is a uniform interpolating family (previous statement; G 4) and `Λ'∘φ=Λ∘φ`. Theorem 6.2: `L` is interpolating. Contradiction. **6.1** follows.
+
+## Implementation notes
+- Step 3 shows `G'(λ)≠0` and `h_λ=G'(λ)g_λ` in one private lemma, `dslope_generating`.
+- Step 6 bounds the Gaussian integral outside a disc by `lemma2_2` applied to the constant polynomial `1` (`lintegral_gaussian_tail_le`).
+- Step 8 is split into `card_mul_le_of_weights` (Schur and divergence), `sq_le_four_mul_card` (covering) and `false_of_weights`.

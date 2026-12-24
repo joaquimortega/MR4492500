@@ -13,3 +13,10 @@
 ## Theorem 6.2
 **(20).** `n=φ(j)`, `λ=u_j → w`. `‖u_w-u_{n,λ}‖²=2-2Re k_n(w,λ)/(K(w)K_n(λ))^{1/2}`. `k_n(w,λ)=e^{πwλ̄}Q_n(πwλ̄)`; `Q_n(π|w|²) → 1` (iv) and Lemma 3.1 (`ε=1/2`, `τ=1`, `π|w|²<n/2`, `|w-λ|≤1` for large `j`) give `Q_n(πwλ̄) → 1`; `K_n(λ)=K(λ)Q_n(π|λ|²) → K(w)` by the uniform convergence in (iv). So the limit of the quotient is `1`.
 **6.2.** By 4, `LowerRiesz M⁻¹ k_n Λ_n`, `n≥n₀`. `s⊆L` finite, `a` coefficients. For `b∈s`: `dist(b,Λ_{φ(j)}) → 0` (`weaklyConverges_iff`), choose `u_b(j)∈Λ_{φ(j)}` with `|u_b(j)-b| ≤ dist(b,Λ_{φ(j)})+1/(j+1)` when the set is not empty. For large `j` the `u_b(j)`, `b∈s`, are different, so `M⁻¹∑|a_b|² ≤ ‖∑a_bκ_{n,u_b(j)}‖²`. By (20) and the triangle inequality the right side tends to `‖∑a_bκ_b‖²`. So `LowerRiesz M⁻¹ k L`, and 1.
+
+## Implementation notes
+- `exists_constant` and `exists_isSeparatedBy` are `IsInterpolatingFock.exists_constant` and `IsInterpolatingFock.exists_isSeparatedBy`.
+- The Lipschitz step of "Separated" is `MemFock.norm_mul_exp_le_of_apply_eq_zero`; `K` uses it too.
+- The norm one statements for `u_w`, `u_{n,w}` are `norm_inv_sqrt_smul_kernelVec`, `norm_inv_sqrt_smul_kernelVecTrunc`; 6.2 uses them too. The square sum of data supported at one point is `tsum_enorm_sq_ite_eq`.
+- Step 6 (at most `n+1` points) is `encard_le_of_lowerRiesz`; step 7 is `fockSq_normKernel_sub_le`.
+- (20) in the Fock space is `tendsto_fockSq_normKernel_sub`; it is proved in `ℓ²` first and 6.2 uses the `ℓ²` form.

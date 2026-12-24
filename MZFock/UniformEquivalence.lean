@@ -6,21 +6,24 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import MZFock.Interpolation
-public import MZFock.Distribution
+import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
 
 /-!
 # The two definitions of uniform interpolating families
 
-The upper Riesz inequality in Definition 6.1 follows from the lower one, with a constant that does
-not depend on `n`. In the disc `π|z|² ≤ n + √n` this is a consequence of the separation of the
-points; outside of it, the polynomials are compared with functions of the Hardy space of the disc.
+The definition of uniform interpolating families in the introduction of the paper is equivalent to
+Definition 6.1 (Section 6). The upper Riesz inequality in Definition 6.1 follows from the lower
+one, with a constant that does not depend on `n`. In the disc `π|z|² ≤ n + √n` this is a
+consequence of the separation of the points; outside of it, the polynomials are compared with
+functions of the Hardy space of the disc.
 
 ## Implementation notes
 
-The paper states the equivalence without proof. The Hardy space appears only through circle averages
-of polynomials and of functions that are holomorphic near the closed unit disc. In the duality
-argument the orthogonality of `q - h` and `h` is obtained from one application of the mean value
-property to a holomorphic function that vanishes at `0`, without splitting the sum that defines `h`.
+The paper states the equivalence without proof, see C-02 in `NOTEBOOK.md`. The Hardy space appears
+only through circle averages of polynomials and of functions that are holomorphic near the closed
+unit disc. In the duality argument the orthogonality of `q - h` and `h` is obtained from one
+application of the mean value property to a holomorphic function that vanishes at `0`, without
+splitting the sum that defines `h`.
 The bound `‖y‖ ‖p‖` of Cauchy–Schwarz is replaced by the positivity of `‖y - M p‖²`.
 -/
 
@@ -161,14 +164,10 @@ private lemma blaschkeDual_eq {s : Finset ℂ} (hs : ∀ w ∈ s, ‖w‖ < 1) {
 
 private lemma norm_sub_le_norm_one_sub_conj_mul {v w : ℂ} (hv : ‖v‖ ≤ 1) (hw : ‖w‖ ≤ 1) :
     ‖w - v‖ ≤ ‖1 - conj v * w‖ := by
-  have h : ‖1 - conj v * w‖ ^ 2 - ‖w - v‖ ^ 2 = (1 - ‖v‖ ^ 2) * (1 - ‖w‖ ^ 2) := by
-    simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-      Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im, Complex.one_re,
-      Complex.one_im]
-    ring
+  have h := TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub w v
   have hv2 : 0 ≤ 1 - ‖v‖ ^ 2 := sub_nonneg.2 (pow_le_one₀ (norm_nonneg v) hv)
   have hw2 : 0 ≤ 1 - ‖w‖ ^ 2 := sub_nonneg.2 (pow_le_one₀ (norm_nonneg w) hw)
-  exact le_of_sq_le_sq (by linarith [mul_nonneg hv2 hw2]) (norm_nonneg _)
+  exact le_of_sq_le_sq (by linarith [mul_nonneg hw2 hv2]) (norm_nonneg _)
 
 /-- `(1 - |μ|²) |h(μ)|² ≤ |a_μ|²`. -/
 private lemma one_sub_sq_mul_norm_blaschkeDual_le {s : Finset ℂ} (hs : ∀ w ∈ s, ‖w‖ < 1)
@@ -372,11 +371,7 @@ private lemma isSeparatedBy_of_lowerRiesz {A c : ℝ} (hA : 0 < A) (hc : 0 < c) 
   intro l hl m hm hlm
   obtain ⟨p, -, hpv, hpn⟩ :=
     (lowerRiesz_iff_interpolation hA).1 h (fun w ↦ if w = l then 1 else 0)
-  have hsum : ∑' w : Λ, ‖(if (w : ℂ) = l then 1 else 0 : ℂ)‖ₑ ^ 2 = 1 := by
-    rw [tsum_eq_single ⟨l, hl⟩ fun w hw ↦ ?_]
-    · simp
-    · simp [show (w : ℂ) ≠ l from fun e ↦ hw (Subtype.ext e)]
-  rw [hsum, mul_one] at hpn
+  rw [tsum_enorm_sq_ite_eq hl, eNorm_one, one_pow, mul_one] at hpn
   have hpos (w : ℂ) : 0 < √‖fockKernelN n w w‖ := Real.sqrt_pos.2 (norm_fockKernelN_self_pos n w)
   have hl1 : p.eval l = (√‖fockKernelN n l l‖ : ℝ) := by
     have := hpv l hl
@@ -385,9 +380,6 @@ private lemma isSeparatedBy_of_lowerRiesz {A c : ℝ} (hA : 0 < A) (hc : 0 < c) 
     have := hpv m hm
     rwa [ite_eq_right hlm.symm, div_eq_zero_iff,
       or_iff_left (Complex.ofReal_ne_zero.2 (hpos m).ne')] at this
-  have hlip := abs_norm_mul_exp_sub_le (memFock_eval p) l m
-  rw [hl1, hm0, norm_zero, zero_mul, sub_zero, Complex.norm_of_nonneg (Real.sqrt_nonneg _),
-    abs_of_nonneg (by positivity)] at hlip
   have hsq : √c ≤ √‖fockKernelN n l l‖ * Real.exp (-(Real.pi * ‖l‖ ^ 2 / 2)) := by
     have he : Real.exp (-(Real.pi * ‖l‖ ^ 2 / 2)) =
         √(Real.exp (-(Real.pi * ‖l‖ ^ 2))) := by
@@ -397,11 +389,10 @@ private lemma isSeparatedBy_of_lowerRiesz {A c : ℝ} (hA : 0 < A) (hc : 0 < c) 
     have := hK l hl
     rw [fockKernel_self, Complex.norm_of_nonneg (Real.exp_pos _).le] at this
     rwa [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
-  have hN : (fockSq fun z ↦ p.eval z).toReal ≤ A⁻¹ :=
-    ENNReal.toReal_le_of_le_ofReal (inv_nonneg.2 hA.le) hpn
-  have hfin' : √c ≤ √Real.pi * dist l m * √A⁻¹ := by
-    rw [dist_eq_norm]
-    exact hsq.trans (hlip.trans (by gcongr))
+  have hlip := (memFock_eval p).norm_mul_exp_le_of_apply_eq_zero (x := l)
+    (inv_nonneg.2 hA.le) hpn hm0
+  rw [hl1, Complex.norm_of_nonneg (Real.sqrt_nonneg _)] at hlip
+  have hfin' : √c ≤ √Real.pi * dist l m * √A⁻¹ := hsq.trans hlip
   rw [Real.sqrt_le_left dist_nonneg, div_le_iff₀ Real.pi_pos]
   have := pow_le_pow_left₀ (Real.sqrt_nonneg _) hfin' 2
   rw [mul_pow, mul_pow, Real.sq_sqrt hc.le, Real.sq_sqrt Real.pi_pos.le,
@@ -428,8 +419,7 @@ private lemma sampleSum_inner_le {A c : ℝ} (hA : 0 < A) (hc : 0 < c) {n : ℕ}
 private noncomputable def weight (n j : ℕ) : ℝ := n.descFactorial j / (n : ℝ) ^ j
 
 private lemma weight_pos {n j : ℕ} (hn : 1 ≤ n) (hj : j ≤ n) : 0 < weight n j := by
-  have h1 : 0 < n.descFactorial j := Nat.pos_of_ne_zero (by simp [Nat.descFactorial_eq_zero_iff_lt,
-    hj])
+  have h1 : 0 < n.descFactorial j := Nat.descFactorial_pos.2 hj
   have : (0 : ℝ) < n := by exact_mod_cast hn
   unfold weight
   positivity
@@ -584,17 +574,24 @@ private lemma norm_fockKernelN_self_eq_weight {n : ℕ} (hn : 1 ≤ n) {l : ℂ}
   have hfac : (n.factorial : ℝ) = (n - j).factorial * n.descFactorial j := by
     exact_mod_cast (Nat.factorial_mul_descFactorial hjn).symm
   have hd : (n.descFactorial j : ℝ) ≠ 0 := by
-    exact_mod_cast (by simp [Nat.descFactorial_eq_zero_iff_lt, hjn] : n.descFactorial j ≠ 0)
+    exact_mod_cast (Nat.descFactorial_pos.2 hjn).ne'
   have hpow : x ^ n = x ^ (n - j) * x ^ j := by rw [← pow_add, Nat.sub_add_cancel hjn]
   rw [Nat.succ_sub_one, weight, hfac, hpow, div_pow]
   field_simp
 
+/-- The map `λ ↦ √(n/π)/λ` is injective. -/
+private lemma injective_sqrt_div {n : ℕ} (hn : 1 ≤ n) :
+    Function.Injective fun l : ℂ ↦ (√(n / Real.pi) : ℝ) / l := by
+  have hr : ((√(n / Real.pi) : ℝ) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (div_pos (by exact_mod_cast hn) Real.pi_pos)).ne'
+  exact fun x y hxy ↦ inv_injective (mul_left_cancel₀ hr hxy)
+
 /-- Outside of the disc `π|z|² ≤ n + √n` the points `ζ = √(n/π)/λ` lie in the unit disc, and
-`|p(λ)|² / kₙ(λ, λ)` is `(n!/πⁿ) |a|² / W(|ζ|²)` if `p(λ) = λⁿ a`. -/
+`|p(λ)|² / kₙ(λ, λ) ≤ 4 (n!/πⁿ) (1 - |ζ|²) |a|²` if `p(λ) = λⁿ a`. -/
 private lemma outer_point {n : ℕ} (hn : 1 ≤ n) {l : ℂ} (hl : n + √n < Real.pi * ‖l‖ ^ 2) :
     l ≠ 0 ∧ ‖(√(n / Real.pi) : ℝ) / l‖ < 1 ∧ ∀ a : ℂ,
-      ∃ W : ℝ, 0 < W ∧ 1 / 4 ≤ W * (1 - ‖(√(n / Real.pi) : ℝ) / l‖ ^ 2) ∧
-        ‖l ^ n * a‖ ^ 2 / ‖fockKernelN n l l‖ = n.factorial / Real.pi ^ n * (‖a‖ ^ 2 / W) := by
+      ‖l ^ n * a‖ ^ 2 / ‖fockKernelN n l l‖ ≤
+        n.factorial / Real.pi ^ n * (4 * ((1 - ‖(√(n / Real.pi) : ℝ) / l‖ ^ 2) * ‖a‖ ^ 2)) := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have hsq : (0 : ℝ) < √n := Real.sqrt_pos.2 hn0
   have hx : 0 < Real.pi * ‖l‖ ^ 2 := lt_trans (by positivity) hl
@@ -615,12 +612,19 @@ private lemma outer_point {n : ℕ} (hn : 1 ≤ n) {l : ℂ} (hl : n + √n < Re
   have hq := quarter_le_weight_sum hn ht0 htle
   have hW : 0 < ∑ j ∈ Finset.range (n + 1), weight n j * t ^ j :=
     pos_of_mul_pos_left (lt_of_lt_of_le (by norm_num) hq) (sub_nonneg.2 ht1.le)
-  refine ⟨_, hW, hq, ?_⟩
   have hnorm : ‖l ^ n * a‖ ^ 2 = (‖l‖ ^ 2) ^ n * ‖a‖ ^ 2 := by
     rw [norm_mul, norm_pow, mul_pow, pow_right_comm]
   have : ‖l‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hl0)
-  rw [hnorm, norm_fockKernelN_self_eq_weight hn hl0, ← ht, mul_pow]
-  field_simp
+  have heq : ‖l ^ n * a‖ ^ 2 / ‖fockKernelN n l l‖ = n.factorial / Real.pi ^ n *
+      (‖a‖ ^ 2 / ∑ j ∈ Finset.range (n + 1), weight n j * t ^ j) := by
+    rw [hnorm, norm_fockKernelN_self_eq_weight hn hl0, ← ht, mul_pow]
+    field_simp
+  rw [heq]
+  have := Real.pi_pos
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+  rw [div_le_iff₀ hW]
+  have := mul_le_mul_of_nonneg_right hq (sq_nonneg ‖a‖)
+  linear_combination 4 * this
 
 /-- Interpolation in `𝒫ₙ` at the points outside of the disc gives interpolation in the Hardy space
 at the points `ζ = √(n/π)/λ`, with the constant `4/A`. -/
@@ -630,10 +634,8 @@ private lemma hardy_interpolation {A : ℝ} (hA : 0 < A) {n : ℕ} (hn : 1 ≤ n
     ∃ q : ℂ[X], (∀ w ∈ s.image fun l : ℂ ↦ (√(n / Real.pi) : ℝ) / l, q.eval w = a w) ∧
       ∑ k ∈ Finset.range (q.natDegree + 1), ‖q.coeff k‖ ^ 2 ≤
         4 / A * ∑ w ∈ s.image fun l : ℂ ↦ (√(n / Real.pi) : ℝ) / l, (1 - ‖w‖ ^ 2) * ‖a w‖ ^ 2 := by
-  set ζ : ℂ → ℂ := fun l ↦ (√(n / Real.pi) : ℝ) / l with hζ
-  have hr : ((√(n / Real.pi) : ℝ) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (div_pos (by exact_mod_cast hn) Real.pi_pos)).ne'
-  have hinj : InjOn ζ s := fun x _ y _ hxy ↦ inv_injective (mul_left_cancel₀ hr hxy)
+  set ζ : ℂ → ℂ := fun l ↦ (√(n / Real.pi) : ℝ) / l
+  have hinj : InjOn ζ s := (injective_sqrt_div hn).injOn
   have hpos (w : ℂ) : 0 < √‖fockKernelN n w w‖ := Real.sqrt_pos.2 (norm_fockKernelN_self_pos n w)
   set b : ℂ → ℂ := fun l ↦ l ^ n * a (ζ l) / (√‖fockKernelN n l l‖ : ℝ) with hb
   obtain ⟨p, hp, hpv, hpn⟩ := (lowerRiesz_iff_interpolation hA).1 h b
@@ -657,14 +659,9 @@ private lemma hardy_interpolation {A : ℝ} (hA : 0 < A) {n : ℕ} (hn : 1 ≤ n
       (4 * ∑ l ∈ s, (1 - ‖ζ l‖ ^ 2) * ‖a (ζ l)‖ ^ 2) := by
     rw [Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_le_sum fun l hl ↦ ?_
-    obtain ⟨W, hW, hq, heq⟩ := (outer_point hn (hs l hl)).2.2 (a (ζ l))
     rw [hb, norm_div, Complex.norm_of_nonneg (Real.sqrt_nonneg _), div_pow,
-      Real.sq_sqrt (norm_nonneg _), heq]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [div_le_iff₀ hW]
-    have := mul_le_mul_of_nonneg_right hq (sq_nonneg ‖a (ζ l)‖)
-    simp only [hζ] at this ⊢
-    linear_combination 4 * this
+      Real.sq_sqrt (norm_nonneg _)]
+    exact (outer_point hn (hs l hl)).2.2 (a (ζ l))
   have hc : (0 : ℝ) < n.factorial / Real.pi ^ n := by
     have := Real.pi_pos
     have := n.factorial_pos
@@ -681,11 +678,9 @@ private lemma sum_outer_le {A : ℝ} (hA : 0 < A) {n : ℕ} (hn : 1 ≤ n) (s : 
     (hp : p.natDegree ≤ n) :
     ∑ l ∈ s, ‖p.eval l‖ ^ 2 / ‖fockKernelN n l l‖ ≤
       16 / A * ∑ k ∈ Finset.range (n + 1), ‖p.coeff k‖ ^ 2 * (k.factorial / Real.pi ^ k) := by
-  set ζ : ℂ → ℂ := fun l ↦ (√(n / Real.pi) : ℝ) / l with hζ
+  set ζ : ℂ → ℂ := fun l ↦ (√(n / Real.pi) : ℝ) / l
   set q := reflectPoly n p with hqdef
-  have hr : ((√(n / Real.pi) : ℝ) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.2 (Real.sqrt_pos.2 (div_pos (by exact_mod_cast hn) Real.pi_pos)).ne'
-  have hinj : InjOn ζ s := fun x _ y _ hxy ↦ inv_injective (mul_left_cancel₀ hr hxy)
+  have hinj : InjOn ζ s := (injective_sqrt_div hn).injOn
   have hdisc : ∀ w ∈ s.image ζ, ‖w‖ < 1 := fun w hw ↦ by
     obtain ⟨l, hl, rfl⟩ := Finset.mem_image.1 hw
     exact (outer_point hn (hs l hl)).2.1
@@ -698,13 +693,8 @@ private lemma sum_outer_le {A : ℝ} (hA : 0 < A) {n : ℕ} (hn : 1 ≤ n) (s : 
   have hterm (l : ℂ) (hl : l ∈ s) : ‖p.eval l‖ ^ 2 / ‖fockKernelN n l l‖ ≤
       n.factorial / Real.pi ^ n * (4 * ((1 - ‖ζ l‖ ^ 2) * ‖q.eval (ζ l)‖ ^ 2)) := by
     obtain ⟨hl0, -, hrest⟩ := outer_point hn (hs l hl)
-    obtain ⟨W, hW, hq, heq⟩ := hrest (q.eval (ζ l))
-    rw [eval_eq_pow_mul_eval_reflectPoly hn hp hl0, heq]
-    refine mul_le_mul_of_nonneg_left ?_ hc
-    rw [div_le_iff₀ hW]
-    have := mul_le_mul_of_nonneg_right hq (sq_nonneg ‖q.eval (ζ l)‖)
-    simp only [hζ] at this ⊢
-    linear_combination 4 * this
+    rw [eval_eq_pow_mul_eval_reflectPoly hn hp hl0]
+    exact hrest (q.eval (ζ l))
   refine (Finset.sum_le_sum hterm).trans ?_
   rw [← Finset.mul_sum, ← Finset.mul_sum]
   refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hdual zero_le_four) hc).trans ?_
@@ -722,7 +712,7 @@ private lemma upperMZ_of_lowerRiesz {A c : ℝ} (hA : 0 < A) (hc : 0 < c)
     UpperMZ (c⁻¹ * tailConst (√(c * A / Real.pi) / 2) + 16 / A) n Λ := by
   intro p hp
   have hfin : Λ.Finite := finite_of_encard_le_coe (encard_le_of_lowerRiesz hA h)
-  set Λ₁ := {z ∈ Λ | Real.pi * ‖z‖ ^ 2 ≤ n + √n} 
+  set Λ₁ := {z ∈ Λ | Real.pi * ‖z‖ ^ 2 ≤ n + √n}
   set s := (hfin.subset (sdiff_subset (t := Λ₁))).toFinset
   have hs : (s : Set ℂ) = Λ \ Λ₁ := Finite.coe_toFinset _
   have hsub : Λ₁ ⊆ Λ := sep_subset _ _

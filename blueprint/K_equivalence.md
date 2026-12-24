@@ -8,3 +8,9 @@ The paper says without proof that the two definitions are equivalent. The one of
 `W(ζ)(1-|ζ|²) ≥ 1/4`: `t=|ζ|²`; `w_j=∏_{i<j}(1-i/n) ≥ 1-j(j-1)/(2n) ≥ 1/2` for `j ≤ m=⌊√n⌋` (`m≤n`); `W ≥ ½∑_{j≤m}t^j=½(1-t^{m+1})/(1-t)`; `t^{-(m+1)} ≥ (1+1/√n)^{m+1} ≥ 1+(m+1)/√n ≥ 2`.
 Interpolation at the points `ζ` in `H²`: for values `a_ζ` take `p∈𝒫_n` with `p(λ)=λ^na_ζ`, `‖p‖² ≤ A^{-1}∑|p(λ)|²/K_n(λ)=A^{-1}(n!/π^n)∑|a_ζ|²/W(ζ)`. So `‖q‖² ≤ 4A^{-1}∑(1-|ζ|²)|a_ζ|²`, and `q(ζ)=a_ζ`. Step 1 with `M=4/A`: `∑(1-|ζ|²)|q(ζ)|² ≤ (4/A)‖q‖²` for all polynomials `q`. Finally `∑_{Λ₂}|p|²/K_n ≤ (n!/π^n)4∑(1-|ζ|²)|q(ζ)|² ≤ (16/A)(n!/π^n)‖q‖² ≤ (16/A)‖p‖²`.
 **3.** (⇐) `IsUniformRiesz.isUniformInterpolating`. (⇒) G 4 and 2.
+
+## Implementation notes
+- The bound `W(t)(1-t) ≥ 1/4` enters through the private lemma `outer_point`, which states directly `|p(λ)|²/K_n(λ) ≤ 4(n!/π^n)(1-|ζ|²)|q(ζ)|²`.
+- Separation in `Λ₁` uses `MemFock.norm_mul_exp_le_of_apply_eq_zero` of `Interpolation`.
+- The identity behind `|μ-w| ≤ |1-w̄μ|` is `TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub`.
+- In 2, the constant is increased by `1` so that it also covers `n=0`.

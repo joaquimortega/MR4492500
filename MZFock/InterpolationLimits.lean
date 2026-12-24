@@ -11,6 +11,11 @@ public import MZFock.WeakLimits
 /-!
 # Weak limits of uniform interpolating families (Theorem 6.2)
 
+A weak limit of a uniform interpolating family, or of a subsequence of it, is a set of
+interpolation (Theorem 6.2 and Theorem 1.2 (ii) of the paper). The lower Riesz inequality for the
+limit set is obtained by passing to the limit in the inequalities for points of the sets of the
+family.
+
 ## Implementation notes
 
 (20) is proved in `ℓ²`: the normalized kernels of `𝒫ₙ` at `λₙ` converge in norm to the normalized
@@ -78,15 +83,7 @@ private lemma tendsto_norm_fockKernelN_self {φ : ℕ → ℕ} (hφ : StrictMono
   rw [mul_one] at h
   exact h.congr fun j ↦ (norm_fockKernelN_self _ _).symm
 
-/-- The normalized kernels in `ℓ²` have norm one. -/
-private lemma norm_inv_sqrt_smul_eq_one {v : lp (fun _ : ℕ ↦ ℂ) 2} {x : ℂ}
-    (h : inner ℂ v v = x) (hx : 0 < ‖x‖) : ‖((√‖x‖)⁻¹ : ℂ) • v‖ = 1 := by
-  have hv : ‖v‖ = √‖x‖ := by rw [norm_eq_sqrt_re_inner (𝕜 := ℂ), h, ← h,
-    inner_self_re_eq_norm]
-  rw [norm_smul, norm_inv, Complex.norm_of_nonneg (Real.sqrt_nonneg _), hv,
-    inv_mul_cancel₀ (Real.sqrt_pos.2 hx).ne']
-
-/-- (20) in `ℓ²`. -/
+/-- (20) in `ℓ²`: the normalized kernels of `𝒫ₙ` at points `λₙ → λ` converge to `κ_λ`. -/
 private lemma tendsto_smul_kernelVecTrunc {φ : ℕ → ℕ} (hφ : StrictMono φ) {u : ℕ → ℂ} {w : ℂ}
     (hu : Tendsto u atTop (𝓝 w)) :
     Tendsto (fun j ↦ ((√‖fockKernelN (φ j) (u j) (u j)‖)⁻¹ : ℂ) • kernelVecTrunc (φ j) (u j))
@@ -96,10 +93,8 @@ private lemma tendsto_smul_kernelVecTrunc {φ : ℕ → ℕ} (hφ : StrictMono �
     ((√‖fockKernelN (φ j) (u j) (u j)‖)⁻¹ : ℂ) • kernelVecTrunc (φ j) (u j) with hb
   have hk : ‖fockKernel w w‖ = Real.exp (Real.pi * ‖w‖ ^ 2) := by
     rw [fockKernel_self, Complex.norm_of_nonneg (Real.exp_pos _).le]
-  have ha1 : ‖a‖ = 1 := norm_inv_sqrt_smul_eq_one (inner_kernelVec w w)
-    (hk ▸ Real.exp_pos _)
-  have hb1 : ∀ j, ‖b j‖ = 1 := fun j ↦ norm_inv_sqrt_smul_eq_one
-    (inner_kernelVecTrunc _ _ _) (norm_fockKernelN_self_pos _ _)
+  have ha1 : ‖a‖ = 1 := norm_inv_sqrt_smul_kernelVec w
+  have hb1 : ∀ j, ‖b j‖ = 1 := fun j ↦ norm_inv_sqrt_smul_kernelVecTrunc _ _
   -- the inner product tends to `1`
   have hkn : Tendsto (fun j ↦ fockKernelN (φ j) w (u j)) atTop (𝓝 (fockKernel w w)) := by
     have h1 : Tendsto (fun j ↦ Complex.exp (Real.pi * w * conj (u j))) atTop
@@ -196,7 +191,6 @@ private lemma WeaklyConverges.exists_tendsto {Λ : ℕ → Set ℂ} {L : Set ℂ
 private lemma lowerRiesz_of_weaklyConverges {Λ : ℕ → Set ℂ} {L : Set ℂ} {φ : ℕ → ℕ}
     (hφ : StrictMono φ) (hL : WeaklyConverges (Λ ∘ φ) L) {A : ℝ}
     (hA : ∀ᶠ n in atTop, LowerRiesz A (fockKernelN n) (Λ n)) : LowerRiesz A fockKernel L := by
-  classical
   intro s hs a
   have hex : ∀ b : ℂ, ∃ u : ℕ → ℂ, b ∈ s →
       Tendsto u atTop (𝓝 b) ∧ ∀ᶠ j in atTop, u j ∈ Λ (φ j) := by

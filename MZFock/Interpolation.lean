@@ -10,7 +10,9 @@ public import MZFock.Tail
 /-!
 # Interpolation and Riesz sequences (Section 6)
 
-Sets of interpolation and Riesz sequences of normalized kernels, and Theorem 6.1.
+Sets of interpolation and Riesz sequences of normalized kernels, and Theorem 6.1, from
+Section 6 of the paper on Marcinkiewicz–Zygmund families in Fock spaces formalized in this
+project.
 
 ## Implementation notes
 
@@ -19,8 +21,8 @@ Sets of interpolation and Riesz sequences of normalized kernels, and Theorem 6.1
 * In the proof of Theorem 6.1 the number of points of `Λ ∩ B_{ρₙ}` is bounded by `C n` with `C`
   depending on the separation of `Λ`, obtained from a packing argument. The paper uses `D⁺(Λ) < 1`
   to get the bound `n`; any linear bound suffices.
-* NOTEBOOK: after Definition 6.1 the paper writes `‖p‖² ≤ A ‖a‖²` where the constant is `A⁻¹`,
-  see `lowerRiesz_iff_interpolation`.
+* After Definition 6.1 the constant in `‖p‖² ≤ A⁻¹ ‖a‖²` differs from the printed one, see E-10 in
+  `NOTEBOOK.md`.
 -/
 
 @[expose] public section
@@ -103,10 +105,8 @@ private theorem lowerRiesz_iff_vec
   classical
   constructor
   · intro h s a
-    have hs : ↑(s.map (Function.Embedding.subtype (· ∈ Λ))) ⊆ Λ := by
-      intro x hx
-      obtain ⟨y, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hx)
-      exact y.property
+    have hs : ↑(s.map (Function.Embedding.subtype (· ∈ Λ))) ⊆ Λ := fun _ hx ↦
+      Finset.property_of_mem_map_subtype s hx
     have := h _ hs (Function.extend Subtype.val a 0)
     rw [hv, ENNReal.ofReal_le_ofReal_iff (sq_nonneg _)] at this
     simpa [Finset.sum_map, Subtype.val_injective.extend_apply] using this
@@ -139,10 +139,8 @@ private theorem upperRiesz_iff_vec {g : H → ℂ → ℂ}
   · intro h c
     rw [sampleSum, tsum_eq_iSup_sum]
     refine iSup_le fun t ↦ ?_
-    have ht : ↑(t.map (Function.Embedding.subtype (· ∈ Λ))) ⊆ Λ := by
-      intro x hx
-      obtain ⟨y, -, rfl⟩ := Finset.mem_map.1 (Finset.mem_coe.1 hx)
-      exact y.property
+    have ht : ↑(t.map (Function.Embedding.subtype (· ∈ Λ))) ⊆ Λ := fun _ hx ↦
+      Finset.property_of_mem_map_subtype t hx
     have hsum : ∑ w ∈ t, ‖g c w‖ₑ ^ 2 / ‖K w w‖ₑ =
         ∑ w ∈ t.map (Function.Embedding.subtype (· ∈ Λ)), ‖g c w‖ₑ ^ 2 / ‖K w w‖ₑ := by
       rw [Finset.sum_map]
@@ -171,14 +169,57 @@ private theorem summable_of_tsum_enorm_sq_lt_top {ι : Type*} {a : ι → ℂ}
   refine (ENNReal.summable_toReal ha.ne).congr fun i ↦ ?_
   rw [ENNReal.toReal_pow, toReal_eNorm]
 
-/-- The data which equal `a` on the finite set `s` and vanish elsewhere. -/
-private theorem tsum_enorm_sq_ite {Λ : Set ℂ} {s : Finset Λ} {a : Λ → ℂ} {b : ℂ → ℂ}
-    (hb : ∀ i : Λ, i ∈ s → b i = a i) (hb0 : ∀ i : Λ, i ∉ s → b i = 0) :
-    ∑' w : Λ, ‖b w‖ₑ ^ 2 = ENNReal.ofReal (∑ i ∈ s, ‖a i‖ ^ 2) := by
-  rw [tsum_eq_sum (s := s) fun i hi ↦ by simp [hb0 i hi],
+/-- Extension by zero of the data `a` on the finite set `s` to all of `ℂ`, and its square sum. -/
+private theorem exists_extend_data {Λ : Set ℂ} (s : Finset Λ) (a : Λ → ℂ) :
+    ∃ b : ℂ → ℂ, (∀ i ∈ s, b i = a i) ∧
+      ∑' w : Λ, ‖b w‖ₑ ^ 2 = ENNReal.ofReal (∑ i ∈ s, ‖a i‖ ^ 2) := by
+  set b : ℂ → ℂ := Function.extend Subtype.val (fun i : Λ ↦ if i ∈ s then a i else 0) 0
+  have hb : ∀ i : Λ, b i = if i ∈ s then a i else 0 := fun i ↦
+    Subtype.val_injective.extend_apply _ _ _
+  refine ⟨b, fun i hi ↦ by rw [hb, ite_eq_left hi], ?_⟩
+  rw [tsum_eq_sum (s := s) fun i hi ↦ by simp [hb, hi],
     ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ sq_nonneg _]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [hb i hi, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  rw [hb, ite_eq_left hi, ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+
+/-! ### Elementary facts used in the whole of Section 6 -/
+
+/-- The data which equal `c` at one point `l` of `Λ` and vanish elsewhere have square sum `‖c‖²`. -/
+theorem tsum_enorm_sq_ite_eq {Λ : Set ℂ} {l : ℂ} (hl : l ∈ Λ) (c : ℂ) :
+    ∑' w : Λ, ‖if (w : ℂ) = l then c else 0‖ₑ ^ 2 = ‖c‖ₑ ^ 2 := by
+  rw [tsum_eq_single (⟨l, hl⟩ : Λ) fun w hw ↦ ?_]
+  · simp
+  · simp [show (w : ℂ) ≠ l from fun e ↦ hw (Subtype.ext e)]
+
+/-- If `f` in the Fock space has norm at most `√M` and vanishes at `y`, then
+`|f(x)| e^{-π|x|²/2} ≤ √π |x - y| √M`. -/
+theorem MemFock.norm_mul_exp_le_of_apply_eq_zero {f : ℂ → ℂ} (hf : MemFock f) {M : ℝ}
+    (hM : 0 ≤ M) (hfM : fockSq f ≤ ENNReal.ofReal M) {x y : ℂ} (hy : f y = 0) :
+    ‖f x‖ * Real.exp (-(Real.pi * ‖x‖ ^ 2 / 2)) ≤ √Real.pi * dist x y * √M := by
+  have h := abs_norm_mul_exp_sub_le hf x y
+  rw [hy, norm_zero, zero_mul, sub_zero, abs_of_nonneg (by positivity), ← dist_eq_norm] at h
+  exact h.trans (by gcongr; exact ENNReal.toReal_le_of_le_ofReal hM hfM)
+
+/-- The normalized kernel `κ_w`, as a vector of `ℓ²`, has norm one. -/
+theorem norm_inv_sqrt_smul_kernelVec (w : ℂ) :
+    ‖((√‖fockKernel w w‖)⁻¹ : ℂ) • kernelVec w‖ = 1 := by
+  have h : ‖kernelVec w‖ ^ 2 = ‖fockKernel w w‖ := by
+    rw [← inner_kernelVec, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm]
+  have hK : 0 < ‖fockKernel w w‖ := norm_pos_iff.2 (Complex.exp_ne_zero _)
+  rw [← h, Real.sqrt_sq (norm_nonneg _)]
+  refine norm_smul_inv_norm (𝕜 := ℂ) fun h0 ↦ hK.ne ?_
+  rw [← h, h0, norm_zero, zero_pow two_ne_zero]
+
+/-- The normalized kernel `κ_{n,w}`, as a vector of `ℓ²`, has norm one. -/
+theorem norm_inv_sqrt_smul_kernelVecTrunc (n : ℕ) (w : ℂ) :
+    ‖((√‖fockKernelN n w w‖)⁻¹ : ℂ) • kernelVecTrunc n w‖ = 1 := by
+  have h : ‖kernelVecTrunc n w‖ ^ 2 = ‖fockKernelN n w w‖ := by
+    rw [← inner_kernelVecTrunc, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
+      abs_norm]
+  have hK := norm_fockKernelN_self_pos n w
+  rw [← h, Real.sqrt_sq (norm_nonneg _)]
+  refine norm_smul_inv_norm (𝕜 := ℂ) fun h0 ↦ hK.ne ?_
+  rw [← h, h0, norm_zero, zero_pow two_ne_zero]
 
 /-! ### Interpolation in the Fock space -/
 
@@ -214,26 +255,16 @@ theorem IsInterpolatingFock.exists_isSeparatedBy {Λ : Set ℂ} (h : IsInterpola
   refine ⟨(√Real.pi * √M)⁻¹, inv_pos.2 hpos, fun x hx y hy hxy ↦ ?_⟩
   set a : ℂ → ℂ := fun w ↦ if w = x then 1 else 0 with ha
   have hsum : ∑' w : Λ, ‖a w‖ₑ ^ 2 = 1 := by
-    rw [tsum_eq_single (⟨x, hx⟩ : Λ) fun w hw ↦ ?_]
-    · simp [ha]
-    · have : (w : ℂ) ≠ x := fun e ↦ hw (Subtype.ext e)
-      simp [ha, this]
+    rw [ha, tsum_enorm_sq_ite_eq hx, eNorm_one, one_pow]
   obtain ⟨f, hf, hfa, hfM⟩ := hc a (by rw [hsum]; exact ENNReal.one_lt_top)
   rw [hsum, mul_one] at hfM
-  have hM' : (fockSq f).toReal ≤ M := ENNReal.toReal_le_of_le_ofReal hM.le hfM
   have h1 : ‖f x‖ * Real.exp (-(Real.pi * ‖x‖ ^ 2 / 2)) = 1 := by
     have := congrArg norm (hfa x hx)
     simpa [ha, Complex.norm_of_nonneg (Real.exp_nonneg _), -Complex.ofReal_exp] using this
-  have h0 : ‖f y‖ * Real.exp (-(Real.pi * ‖y‖ ^ 2 / 2)) = 0 := by
-    have := congrArg norm (hfa y hy)
-    simpa [ha, hxy.symm, Complex.norm_of_nonneg (Real.exp_nonneg _), -Complex.ofReal_exp]
-      using this
-  have hL := abs_norm_mul_exp_sub_le hf x y
-  rw [h1, h0, sub_zero, abs_one, ← dist_eq_norm] at hL
+  have h0 : f y = 0 := by simpa [ha, hxy.symm, -Complex.ofReal_exp] using hfa y hy
   have h2 : 1 ≤ dist x y * (√Real.pi * √M) := by
-    refine hL.trans ?_
-    rw [mul_comm (√Real.pi) (dist x y), mul_assoc]
-    gcongr
+    rw [mul_left_comm, ← mul_assoc, ← h1]
+    exact hf.norm_mul_exp_le_of_apply_eq_zero hM.le hfM h0
   rwa [inv_eq_one_div, div_le_iff₀ hpos]
 
 /-- **(17)**: `Λ` is a set of interpolation if and only if the normalized kernels satisfy the lower
@@ -244,17 +275,12 @@ theorem isInterpolatingFock_iff_lowerRiesz {Λ : Set ℂ} :
   · intro h
     obtain ⟨M, hM, hc⟩ := h.exists_constant
     refine ⟨M⁻¹, inv_pos.2 hM, (lowerRiesz_iff_vec fockSq_sum_uVec).2 fun s a ↦ ?_⟩
-    classical
     refine le_norm_sum_sq_of_interpolation a ?_
-    set b : ℂ → ℂ := Function.extend Subtype.val (fun i : Λ ↦ if i ∈ s then a i else 0) 0
-    have hb : ∀ i : Λ, b i = if i ∈ s then a i else 0 := fun i ↦
-      Subtype.val_injective.extend_apply _ _ _
-    have hsum := tsum_enorm_sq_ite (s := s) (a := a) (b := b)
-      (fun i hi ↦ by rw [hb, ite_eq_left hi]) (fun i hi ↦ by rw [hb, ite_eq_right hi])
+    obtain ⟨b, hb, hsum⟩ := exists_extend_data s a
     obtain ⟨f, hf, hfa, hfM⟩ := hc b (by rw [hsum]; exact ENNReal.ofReal_lt_top)
     obtain ⟨c, rfl⟩ := memFock_iff_exists_ofL2.1 hf
     refine ⟨c, fun i hi ↦ ?_, ?_⟩
-    · rw [inner_uVec, hfa i i.property, hb, ite_eq_left hi]
+    · rw [inner_uVec, hfa i i.property, hb i hi]
     · rw [fockSq_ofL2, hsum, ← ENNReal.ofReal_mul hM.le] at hfM
       exact (ENNReal.ofReal_le_ofReal_iff
         (mul_nonneg hM.le (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))).1 hfM
@@ -290,9 +316,9 @@ theorem isInterpolatingFock_iff_riesz {Λ : Set ℂ} :
 
 /-! ### Interpolation and Riesz sequences in `𝒫ₙ` -/
 
-/-- A Riesz sequence of kernels of `𝒫ₙ` has at most `n + 1` elements, since the vectors are
-linearly independent in `ℂⁿ⁺¹`. -/
-private theorem encard_le_aux {n : ℕ} {Λ : Set ℂ} {A : ℝ} (hA : 0 < A)
+/-- An interpolating set for `𝒫ₙ` has at most `n + 1` points: the vectors of the normalized kernels
+are linearly independent in `ℂⁿ⁺¹`. -/
+theorem encard_le_of_lowerRiesz {n : ℕ} {Λ : Set ℂ} {A : ℝ} (hA : 0 < A)
     (h : LowerRiesz A (fockKernelN n) Λ) : Λ.encard ≤ (n + 1 : ℕ) := by
   by_contra hlt
   obtain ⟨t, htΛ, ht⟩ := Set.exists_subset_encard_eq
@@ -330,7 +356,7 @@ theorem lowerRiesz_iff_interpolation {n : ℕ} {Λ : Set ℂ} {A : ℝ} (hA : 0 
         fockSq (fun z ↦ p.eval z) ≤ ENNReal.ofReal A⁻¹ * ∑' w : Λ, ‖a w‖ₑ ^ 2 := by
   constructor
   · intro h a
-    have : Finite Λ := (finite_of_encard_le_coe (encard_le_aux hA h)).to_subtype
+    have : Finite Λ := (finite_of_encard_le_coe (encard_le_of_lowerRiesz hA h)).to_subtype
     have hs : Summable fun i : Λ ↦ ‖a i‖ ^ 2 := Summable.of_finite
     obtain ⟨c, hc, hcn⟩ := exists_interpolation_of_le_norm_sum_sq hA
       ((lowerRiesz_iff_vec (fockSq_sum_uFin n)).1 h) (a := fun i : Λ ↦ a i) hs
@@ -341,16 +367,11 @@ theorem lowerRiesz_iff_interpolation {n : ℕ} {Λ : Set ℂ} {A : ℝ} (hA : 0 
       exact ENNReal.ofReal_le_ofReal hcn
   · intro h
     refine (lowerRiesz_iff_vec (fockSq_sum_uFin n)).2 fun s a ↦ ?_
-    classical
-    set b : ℂ → ℂ := Function.extend Subtype.val (fun i : Λ ↦ if i ∈ s then a i else 0) 0
-    have hb : ∀ i : Λ, b i = if i ∈ s then a i else 0 := fun i ↦
-      Subtype.val_injective.extend_apply _ _ _
-    have hsum := tsum_enorm_sq_ite (s := s) (a := a) (b := b)
-      (fun i hi ↦ by rw [hb, ite_eq_left hi]) (fun i hi ↦ by rw [hb, ite_eq_right hi])
+    obtain ⟨b, hb, hsum⟩ := exists_extend_data s a
     obtain ⟨p, hp, hpa, hpM⟩ := h b
     obtain ⟨c, rfl⟩ := exists_eq_polyOfVec hp
     have key := le_norm_sum_sq_of_interpolation (v := fun i : Λ ↦ uFin n i) (s := s)
-      (M := A⁻¹) a ⟨c, fun i hi ↦ by rw [inner_uFin, hpa i i.property, hb, ite_eq_left hi], by
+      (M := A⁻¹) a ⟨c, fun i hi ↦ by rw [inner_uFin, hpa i i.property, hb i hi], by
         rw [fockSq_polyOfVec, hsum, ← ENNReal.ofReal_mul (inv_pos.2 hA).le] at hpM
         exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (inv_pos.2 hA).le
           (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))).1 hpM⟩
@@ -429,38 +450,12 @@ theorem lowerRiesz_iff_posSemidef {n : ℕ} (s : Finset ℂ) {A : ℝ} :
     and_iff_right hherm]
   simp only [hq, Complex.zero_le_real, sub_nonneg]
   refine ⟨fun h x ↦ h Finset.univ x, fun h t a ↦ ?_⟩
-  classical
   have := h fun i ↦ if i ∈ t then a i else 0
   simp only [apply_ite norm, norm_zero, ite_pow, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
     zero_pow, ite_smul, zero_smul, Finset.sum_ite_mem, Finset.univ_inter] at this
   exact this
 
-/-- An interpolating set for `𝒫ₙ` has at most `n + 1` points. -/
-theorem encard_le_of_lowerRiesz {n : ℕ} {Λ : Set ℂ} {A : ℝ} (hA : 0 < A)
-    (h : LowerRiesz A (fockKernelN n) Λ) : Λ.encard ≤ (n + 1 : ℕ) := by
-  exact encard_le_aux hA h
-
 /-! ### Theorem 6.1 -/
-
-private theorem norm_uVec (w : ℂ) : ‖uVec w‖ = 1 := by
-  have h : ‖kernelVec w‖ ^ 2 = ‖fockKernel w w‖ := by
-    rw [← inner_kernelVec, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm]
-  have hK : 0 < ‖fockKernel w w‖ := norm_pos_iff.2 (Complex.exp_ne_zero _)
-  rw [uVec, norm_smul, norm_inv, Complex.norm_of_nonneg (Real.sqrt_nonneg _), ← h,
-    Real.sqrt_sq (norm_nonneg _), inv_mul_cancel₀]
-  intro h0
-  rw [h0, zero_pow two_ne_zero] at h
-  exact hK.ne h
-
-private theorem norm_uTrunc (n : ℕ) (w : ℂ) : ‖uTrunc n w‖ = 1 := by
-  have h : ‖kernelVecTrunc n w‖ ^ 2 = ‖fockKernelN n w w‖ := by
-    rw [← inner_kernelVecTrunc, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm]
-  have hK := norm_fockKernelN_self_pos n w
-  rw [uTrunc, norm_smul, norm_inv, Complex.norm_of_nonneg (Real.sqrt_nonneg _), ← h,
-    Real.sqrt_sq (norm_nonneg _), inv_mul_cancel₀]
-  intro h0
-  rw [h0, zero_pow two_ne_zero] at h
-  exact hK.ne h
 
 private theorem norm_uVec_sub_uTrunc_sq_le (n : ℕ) (w : ℂ) :
     ‖uVec w - uTrunc n w‖ ^ 2 ≤
@@ -492,7 +487,9 @@ private theorem norm_uVec_sub_uTrunc_sq_le (n : ℕ) (w : ℂ) :
     field_simp
     rw [Real.sq_sqrt hE0.le, Real.sq_sqrt h0.le]
   have h3 : q ≤ √q := Real.le_sqrt_of_sq_le (by nlinarith)
-  rw [norm_sub_sq (𝕜 := ℂ), norm_uVec, norm_uTrunc, h2, RCLike.re_to_complex,
+  have hu : ‖uVec w‖ = 1 := norm_inv_sqrt_smul_kernelVec w
+  have hv : ‖uTrunc n w‖ = 1 := norm_inv_sqrt_smul_kernelVecTrunc n w
+  rw [norm_sub_sq (𝕜 := ℂ), hu, hv, h2, RCLike.re_to_complex,
     Complex.ofReal_re]
   linarith
 

@@ -24,8 +24,8 @@ Marcinkiewicz–Zygmund families.
   relatively dense.
 * The weighted inequality is stated for finite sums only. The term `μ = λ` of these sums vanishes by
   the convention `x / 0 = 0`.
-* In the proof of Proposition 6.1 the paper does not say why a weak limit exists. We use
-  `exists_subseq_weaklyConverges`.
+* The existence of a weak limit in the proof of Proposition 6.1 comes from
+  `exists_subseq_weaklyConverges`, see E-12 in `NOTEBOOK.md`.
 -/
 
 public section
@@ -63,15 +63,11 @@ private lemma exists_dual {A B : ℝ} {Λ : Set ℂ} (hA : 0 < A) (h : SamplingB
     (hI : IsInterpolatingFock Λ) {l : ℂ} (hl : l ∈ Λ) :
     ∃ g : ℂ → ℂ, MemFock g ∧ g l = 1 ∧ (∀ w ∈ Λ, w ≠ l → g w = 0) ∧
       fockSq g ≤ ENNReal.ofReal (A⁻¹ * Real.exp (-(Real.pi * ‖l‖ ^ 2))) := by
-  classical
   set a : ℂ → ℂ := fun w ↦ if w = l then (Real.exp (-(Real.pi * ‖l‖ ^ 2 / 2)) : ℂ) else 0
     with ha
   have hsum : ∑' w : Λ, ‖a w‖ₑ ^ 2 < ∞ := by
-    rw [tsum_eq_single ⟨l, hl⟩]
-    · exact ENNReal.pow_lt_top eNorm_lt_top
-    · intro w hw
-      have : (w : ℂ) ≠ l := fun e ↦ hw (Subtype.ext e)
-      simp [ha, this]
+    rw [ha, tsum_enorm_sq_ite_eq hl]
+    exact ENNReal.pow_lt_top eNorm_lt_top
   obtain ⟨g, hg, hga⟩ := hI a hsum
   have hgl : g l = 1 := by
     have h1 := hga l hl
@@ -144,21 +140,25 @@ private lemma memFock_dslope {g : ℂ → ℂ} (hg : MemFock g) (l₀ l : ℂ)
       ENNReal.mul_lt_top (ENNReal.pow_lt_top ENNReal.ofReal_lt_top)
         measure_closedBall_lt_top⟩
 
+/-- The generating function `(· - l₀) g₀` of the dual function `g₀` of `l₀` vanishes on `Λ`. -/
+private lemma generating_eq_zero {Λ : Set ℂ} {l₀ : ℂ} {g₀ : ℂ → ℂ}
+    (h0 : ∀ w ∈ Λ, w ≠ l₀ → g₀ w = 0) : ∀ w ∈ Λ, (w - l₀) * g₀ w = 0 := by
+  intro w hw
+  rcases eq_or_ne w l₀ with rfl | hne
+  · rw [sub_self, zero_mul]
+  · rw [h0 w hw hne, mul_zero]
+
 /-- Step 3: for the generating function `G = (· - l₀) g₀`, the quotient `G / (· - l)` is the
 multiple `G'(l) g` of the dual function `g` of `l`, and `G'(l) ≠ 0`. -/
 private lemma dslope_generating {A B : ℝ} {Λ : Set ℂ} (hA : 0 < A) (h : SamplingBounds A B Λ)
-    {l₀ l : ℂ} (hl₀ : l₀ ∈ Λ) (hl : l ∈ Λ) {g₀ g : ℂ → ℂ} (hg₀ : MemFock g₀) (h1 : g₀ l₀ = 1)
+    {l₀ l : ℂ} (hl : l ∈ Λ) {g₀ g : ℂ → ℂ} (hg₀ : MemFock g₀) (h1 : g₀ l₀ = 1)
     (h0 : ∀ w ∈ Λ, w ≠ l₀ → g₀ w = 0) (hg : MemFock g) (hg1 : g l = 1)
     (hg0 : ∀ w ∈ Λ, w ≠ l → g w = 0) :
     (∀ z, dslope (fun z ↦ (z - l₀) * g₀ z) l z =
         deriv (fun z ↦ (z - l₀) * g₀ z) l * g z) ∧
       deriv (fun z ↦ (z - l₀) * g₀ z) l ≠ 0 := by
-  set G : ℂ → ℂ := fun z ↦ (z - l₀) * g₀ z with hG
-  have hGΛ : ∀ w ∈ Λ, G w = 0 := by
-    intro w hw
-    rcases eq_or_ne w l₀ with rfl | hne
-    · simp [hG]
-    · simp [hG, h0 w hw hne]
+  set G : ℂ → ℂ := fun z ↦ (z - l₀) * g₀ z
+  have hGΛ : ∀ w ∈ Λ, G w = 0 := generating_eq_zero h0
   have hH : MemFock (dslope G l) := memFock_dslope hg₀ l₀ l (hGΛ l hl)
   have hzero := eq_zero_of_eqOn_zero hA h (hH.sub (memFock_const_mul hg (deriv G l))) <| by
     intro w hw
@@ -217,23 +217,18 @@ private lemma exists_weights {A B δ : ℝ} {Λ : Set ℂ} (hA : 0 < A) (h : Sam
     (hl₀ : l₀ ∈ Λ) :
     ∃ (b : ℂ → ℝ) (C : ℝ), 0 ≤ C ∧ (∀ l ∈ Λ, 0 < b l) ∧
       ∀ s : Finset ℂ, ↑s ⊆ Λ → ∀ l ∈ Λ, ∑ μ ∈ s, b μ / ‖μ - l‖ ^ 2 ≤ C * b l := by
-  classical
   obtain ⟨g₀, hg₀, h1, h0, -⟩ := exists_dual hA h hI hl₀
-  set G : ℂ → ℂ := fun z ↦ (z - l₀) * g₀ z with hG
+  set G : ℂ → ℂ := fun z ↦ (z - l₀) * g₀ z
   have hGd : Differentiable ℂ G := (differentiable_id.sub_const l₀).mul hg₀.differentiable
-  have hGΛ : ∀ w ∈ Λ, G w = 0 := by
-    intro w hw
-    rcases eq_or_ne w l₀ with rfl | hne
-    · simp [hG]
-    · simp [hG, h0 w hw hne]
+  have hGΛ : ∀ w ∈ Λ, G w = 0 := generating_eq_zero h0
   obtain ⟨C, hC⟩ := enorm_deriv_sq_mul_exp_le (half_pos hδ)
   set b : ℂ → ℝ := fun μ ↦ ‖deriv G μ‖ ^ 2 * Real.exp (-(Real.pi * ‖μ‖ ^ 2)) with hb
   refine ⟨b, C * A⁻¹, by positivity, fun l hl ↦ ?_, fun s hs l hl ↦ ?_⟩
   · obtain ⟨g, hg, hg1, hg0, -⟩ := exists_dual hA h hI hl
-    have := (dslope_generating hA h hl₀ hl hg₀ h1 h0 hg hg1 hg0).2
+    have := (dslope_generating hA h hl hg₀ h1 h0 hg hg1 hg0).2
     exact mul_pos (pow_pos (norm_pos_iff.2 this) 2) (Real.exp_pos _)
   obtain ⟨g, hg, hg1, hg0, hgn⟩ := exists_dual hA h hI hl
-  have heq := (dslope_generating hA h hl₀ hl hg₀ h1 h0 hg hg1 hg0).1
+  have heq := (dslope_generating hA h hl hg₀ h1 h0 hg hg1 hg0).1
   -- the term `μ = l` vanishes
   rw [← Finset.sum_erase s (a := l) (by simp)]
   have hsub : ∀ μ ∈ s.erase l, μ ∈ Λ ∧ μ ≠ l := fun μ hμ ↦
@@ -516,16 +511,56 @@ private lemma le_sum_inv_sq {Λ : Set ℂ} {R₀ : ℝ} (hR₀ : 0 < R₀)
   refine h.trans_eq ?_
   ring
 
-/-- A disc covered by discs of radius `R₀` around the points of `s`. -/
-private lemma sq_le_card_mul {R R₀ : ℝ} (h : R₀ ≤ R) (h0 : 0 ≤ R₀) (s : Finset ℂ)
-    (hs : closedBall (0 : ℂ) (R - R₀) ⊆ ⋃ μ ∈ s, closedBall μ R₀) :
-    (R - R₀) ^ 2 ≤ s.card * R₀ ^ 2 := by
-  have h1 := (measure_mono (μ := volume) hs).trans (measure_biUnion_finset_le s _)
+/-- A relatively dense set has at least `R² / (4 R₀²)` points in the disc of radius `R ≥ 2 R₀`. -/
+private lemma sq_le_four_mul_card {R R₀ : ℝ} {Λ : Set ℂ} (h0 : 0 ≤ R₀) (hR : 2 * R₀ ≤ R)
+    (hdense : ∀ z : ℂ, ∃ μ ∈ Λ, ‖μ - z‖ ≤ R₀) (t : Finset ℂ)
+    (ht : (t : Set ℂ) = Λ ∩ closedBall 0 R) : R ^ 2 ≤ 4 * R₀ ^ 2 * t.card := by
+  have h : R₀ ≤ R := by linarith
+  have hcov : closedBall (0 : ℂ) (R - R₀) ⊆ ⋃ μ ∈ t, closedBall μ R₀ := by
+    intro z hz
+    obtain ⟨μ, hμ, hμz⟩ := hdense z
+    rw [mem_closedBall, dist_zero_right] at hz
+    refine mem_iUnion₂.2 ⟨μ, ?_, by rwa [mem_closedBall, dist_comm, dist_eq_norm]⟩
+    rw [← Finset.mem_coe, ht]
+    refine ⟨hμ, mem_closedBall.2 ?_⟩
+    rw [dist_zero_right]
+    have := norm_le_norm_sub_add μ z
+    linarith
+  have h1 := (measure_mono (μ := volume) hcov).trans (measure_biUnion_finset_le t _)
   simp only [Complex.volume_closedBall, Finset.sum_const, nsmul_eq_mul] at h1
   rw [← mul_assoc, ENNReal.mul_le_mul_iff_left (by simp [NNReal.pi_ne_zero]) ENNReal.coe_ne_top,
     ← ENNReal.ofReal_pow (sub_nonneg.2 h), ← ENNReal.ofReal_pow h0, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _)] at h1
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h1
+  have h2 := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h1
+  have h3 : R / 2 ≤ R - R₀ := by linarith
+  have h4 := pow_le_pow_left₀ (by linarith) h3 2
+  linarith
+
+/-- The Schur inequality and the divergence of `∑ |μ - l|⁻²` give an inequality between the numbers
+of points in the discs of radius `R` and `2R`. -/
+private lemma card_mul_le_of_weights {R R₀ C : ℝ} {Λ : Set ℂ} (hR₀ : 0 < R₀)
+    (hdense : ∀ z : ℂ, ∃ μ ∈ Λ, ‖μ - z‖ ≤ R₀) {b : ℂ → ℝ} (hb : ∀ l ∈ Λ, 0 < b l)
+    (hS : ∀ s : Finset ℂ, ↑s ⊆ Λ → ∀ l ∈ Λ, ∑ μ ∈ s, b μ / ‖μ - l‖ ^ 2 ≤ C * b l)
+    {m : ℕ} (hR : 2 ^ (m + 2) * R₀ ≤ R) (s t : Finset ℂ)
+    (hs : (s : Set ℂ) = Λ ∩ closedBall 0 (2 * R)) (ht : (t : Set ℂ) = Λ ∩ closedBall 0 R) :
+    (t.card : ℝ) * (m / (3 * R₀ ^ 2)) ≤ C * s.card := by
+  have hR0 : 0 ≤ R := le_trans (by positivity) hR
+  have hsΛ : ↑s ⊆ Λ := hs ▸ inter_subset_left
+  have hts : t ⊆ s := by
+    rw [← Finset.coe_subset, hs, ht]
+    exact inter_subset_inter_right _ (closedBall_subset_closedBall (by linarith))
+  have hschur := sum_sum_inv_sq_le (s := s) (b := b) (C := C) (fun l hl ↦ hb l (hsΛ hl))
+    fun l hl ↦ hS s hsΛ l (hsΛ hl)
+  refine le_trans ?_ (hschur.trans' (Finset.sum_le_sum_of_subset_of_nonneg hts
+    fun _ _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity))
+  rw [← nsmul_eq_mul, ← Finset.sum_const]
+  refine Finset.sum_le_sum fun l hl ↦ le_sum_inv_sq hR₀ hdense l m s fun μ hμ hμl ↦ ?_
+  rw [← Finset.mem_coe, ht, mem_inter_iff, mem_closedBall, dist_zero_right] at hl
+  rw [← Finset.mem_coe, hs]
+  refine ⟨hμ, mem_closedBall.2 ?_⟩
+  rw [dist_zero_right]
+  have := norm_le_norm_sub_add μ l
+  linarith
 
 /-- Step 8: a separated and relatively dense set carries no Schur weights. -/
 private lemma false_of_weights {δ R₀ C : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (hsep : IsSeparatedBy δ Λ)
@@ -535,55 +570,29 @@ private lemma false_of_weights {δ R₀ C : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (
   have hR₀ : 0 < R₀ := one_pos.trans_le h1
   obtain ⟨m, hm⟩ := exists_nat_gt (max 1 (300 * C * R₀ ^ 4 / δ ^ 2))
   have hm1 : 1 ≤ m := by exact_mod_cast ((le_max_left _ _).trans_lt hm).le
-  set T : ℝ := 2 ^ (m + 2) * R₀
-  set R := max T δ
-  have hTR : T ≤ R := le_max_left _ _
+  set R := max (2 ^ (m + 2) * R₀) δ
+  have hTR : 2 ^ (m + 2) * R₀ ≤ R := le_max_left _ _
   have hδR : δ ≤ R := le_max_right _ _
-  have h8 : 8 * R₀ ≤ T := by
-    refine mul_le_mul_of_nonneg_right ?_ hR₀.le
+  have hR0 : 0 < R := hδ.trans_le hδR
+  have h8 : 8 * R₀ ≤ R := by
+    refine le_trans (mul_le_mul_of_nonneg_right ?_ hR₀.le) hTR
     calc (8 : ℝ) = 2 ^ 3 := by norm_num
       _ ≤ 2 ^ (m + 2) := pow_le_pow_right₀ one_le_two (by omega)
-  have hfin : ∀ r, (Λ ∩ closedBall 0 r).Finite := fun r ↦ encard_ne_top_iff.1 fun he ↦ by
+  have hfin (r : ℝ) : (Λ ∩ closedBall 0 r).Finite := encard_ne_top_iff.1 fun he ↦ by
     have := hsep.encard_inter_closedBall_le hδ 0 r
     simp [he] at this
   set s := (hfin (2 * R)).toFinset with hs
-  set t := (hfin R).toFinset with ht
-  have hsΛ : ↑s ⊆ Λ := by
-    rw [hs, Finite.coe_toFinset]
-    exact inter_subset_left
-  have hts : t ⊆ s := by
-    rw [hs, ht, Finite.toFinset_subset_toFinset]
-    exact inter_subset_inter_right _ (closedBall_subset_closedBall (by linarith))
-  have hschur := sum_sum_inv_sq_le (s := s) (b := b) (C := C) (fun l hl ↦ hb l (hsΛ hl))
-    fun l hl ↦ hS s hsΛ l (hsΛ hl)
-  have hlow : (t.card : ℝ) * (m / (3 * R₀ ^ 2)) ≤ C * s.card := by
-    refine le_trans ?_ (hschur.trans' (Finset.sum_le_sum_of_subset_of_nonneg hts
-      fun _ _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity))
-    rw [← nsmul_eq_mul, ← Finset.sum_const]
-    refine Finset.sum_le_sum fun l hl ↦ le_sum_inv_sq hR₀ hdense l m s fun μ hμ hμl ↦ ?_
-    rw [ht, Finite.mem_toFinset, mem_inter_iff, mem_closedBall, dist_zero_right] at hl
-    rw [hs, Finite.mem_toFinset]
-    refine ⟨hμ, mem_closedBall.2 ?_⟩
-    rw [dist_zero_right]
-    have := norm_le_norm_sub_add μ l
-    linarith
-  have hcov : (R - R₀) ^ 2 ≤ t.card * R₀ ^ 2 := by
-    refine sq_le_card_mul (by linarith) hR₀.le t fun z hz ↦ ?_
-    obtain ⟨μ, hμ, hμz⟩ := hdense z
-    rw [mem_closedBall, dist_zero_right] at hz
-    refine mem_iUnion₂.2 ⟨μ, ?_, by rwa [mem_closedBall, dist_comm, dist_eq_norm]⟩
-    rw [ht, Finite.mem_toFinset]
-    refine ⟨hμ, mem_closedBall.2 ?_⟩
-    rw [dist_zero_right]
-    have := norm_le_norm_sub_add μ z
-    linarith
+  set t := (hfin R).toFinset
+  have hlow := card_mul_le_of_weights hR₀ hdense hb hS hTR s t (Finite.coe_toFinset _)
+    (Finite.coe_toFinset _)
+  have hcov := sq_le_four_mul_card hR₀.le (by linarith) hdense t (Finite.coe_toFinset _)
+  -- the number of points of a separated set in a disc
   have hcard : (s.card : ℝ) ≤ (4 * R / δ + 1) ^ 2 := by
     have := hsep.encard_inter_closedBall_le hδ 0 (2 * R)
     rw [(hfin (2 * R)).encard_eq_coe_toFinset_card, ← hs, ENat.toENNReal_coe,
       ← ENNReal.ofReal_natCast, ENNReal.ofReal_le_ofReal_iff (by positivity)] at this
     refine this.trans_eq ?_
     ring
-  have hR0 : 0 < R := hδ.trans_le hδR
   have hs25 : (s.card : ℝ) ≤ 25 * R ^ 2 / δ ^ 2 := by
     have h2 : 4 * R / δ + 1 ≤ 5 * R / δ := by
       rw [div_add_one hδ.ne']
@@ -593,13 +602,10 @@ private lemma false_of_weights {δ R₀ C : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (
     ring
   have ht4 : R ^ 2 / (4 * R₀ ^ 2) ≤ t.card := by
     rw [div_le_iff₀ (by positivity)]
-    have h2 : R / 2 ≤ R - R₀ := by linarith
-    have h3 := pow_le_pow_left₀ (by positivity) h2 2
     linarith
   have hfinal : R ^ 2 / (4 * R₀ ^ 2) * (m / (3 * R₀ ^ 2)) ≤ C * (25 * R ^ 2 / δ ^ 2) :=
     (mul_le_mul_of_nonneg_right ht4 (by positivity)).trans
       (hlow.trans (mul_le_mul_of_nonneg_left hs25 hC))
-  have hbig := (le_max_right _ _).trans_lt hm
   have hm300 : (m : ℝ) ≤ 300 * C * R₀ ^ 4 / δ ^ 2 := by
     have e1 : R ^ 2 / (4 * R₀ ^ 2) * (m / (3 * R₀ ^ 2)) = R ^ 2 / (12 * R₀ ^ 4) * m := by
       ring
@@ -609,7 +615,7 @@ private lemma false_of_weights {δ R₀ C : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (
       ring
     rw [e1, e2] at hfinal
     exact le_of_mul_le_mul_left hfinal (by positivity)
-  exact absurd hbig (not_lt.2 hm300)
+  exact absurd ((le_max_right _ _).trans_lt hm) (not_lt.2 hm300)
 
 /-- The Fock space has no set that is at the same time sampling and interpolating. -/
 theorem not_isSamplingFock_and_isInterpolatingFock (Λ : Set ℂ) :
@@ -625,16 +631,6 @@ theorem not_isSamplingFock_and_isInterpolatingFock (Λ : Set ℂ) :
   obtain ⟨R₀, h1, -, hdense⟩ := exists_relatively_dense hA h hδ hsep
   exact false_of_weights hδ hsep h1 hdense hC hb hS
 
-/-- The value of `kₙ` on the diagonal does not vanish. -/
-private lemma fockKernelN_self_ne_zero (n : ℕ) (w : ℂ) : fockKernelN n w w ≠ 0 := by
-  have e : fockKernelN n w w =
-      ((∑ k ∈ Finset.range (n + 1), (Real.pi * ‖w‖ ^ 2) ^ k / k.factorial : ℝ) : ℂ) := by
-    rw [fockKernelN]
-    push_cast
-    simp only [mul_assoc, Complex.mul_conj']
-  rw [e, Complex.ofReal_ne_zero]
-  refine (Finset.sum_pos' (fun k _ ↦ by positivity) ⟨0, by simp, by simp⟩).ne'
-
 /-- A set of `n + 1` points with the lower Marcinkiewicz–Zygmund inequality for `𝒫ₙ` satisfies the
 lower Riesz inequality with the same constant. -/
 theorem lowerRiesz_of_lowerMZ {A : ℝ} {n : ℕ} {Λ : Set ℂ} (h : LowerMZ A n Λ)
@@ -646,7 +642,7 @@ theorem lowerRiesz_of_lowerMZ {A : ℝ} {n : ℕ} {Λ : Set ℂ} (h : LowerMZ A 
   have hfin : Λ.Finite := finite_of_encard_eq_coe hn
   obtain ⟨t, rfl⟩ := hfin.exists_finset_coe
   rw [encard_coe_eq_coe_finsetCard, Nat.cast_inj] at hn
-  have hK : ∀ w, fockKernelN n w w ≠ 0 := fockKernelN_self_ne_zero n
+  have hK (w : ℂ) : fockKernelN n w w ≠ 0 := norm_pos_iff.1 (norm_fockKernelN_self_pos n w)
   set v : ℂ → EuclideanSpace ℂ (Fin (n + 1)) :=
     fun w ↦ ((√‖fockKernelN n w w‖)⁻¹ : ℂ) • kernelVecN n w with hv
   have hframe : ∀ x, A * ‖x‖ ^ 2 ≤ ∑ w ∈ t, ‖inner ℂ (v w) x‖ ^ 2 := by
@@ -691,7 +687,6 @@ theorem IsMZFamily.eventually_lt_encard {Λ : ℕ → Set ℂ} (hΛ : IsMZFamily
   obtain ⟨φ₂, L, hφ₂, hL⟩ := exists_subseq_weaklyConverges (Λ ∘ φ₁)
   have hφ : StrictMono (φ₁ ∘ φ₂) := hφ₁.comp hφ₂
   have hsamp : IsSamplingFock L := theorem5_1 hΛ hφ hL
-  classical
   set Λ' : ℕ → Set ℂ := fun n ↦ if n₀ ≤ n ∧ (Λ n).encard = (n + 1 : ℕ) then Λ n else ∅
   have huni : IsUniformInterpolating Λ' := by
     refine ⟨A⁻¹, inv_pos.2 hA, n₀, fun n hn ↦ ?_⟩
