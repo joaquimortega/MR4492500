@@ -17,3 +17,11 @@ Dominated convergence: if `u ≥ 1`, `ln(1+u)-u ≤ -(1-ln2)u`, so `g_n ≤ e^{-
 `Φ(r)=πrτ(πr²+πrτ)^ne^{-πr²+πrτ}/n!`.
 Let `πR²=n(1-ε)`, `r<R`, and `n` so large that `S=πR²+πRτ ≤ n`. `Φ(r) ≤ Φ(R)`: `πrτ` and `e^{πrτ}` increase, and for `s=πr²+πrτ>0`, `n ln(S/s) ≥ n(1-s/S) ≥ S-s ≥ π(R²-r²)`. (The paper observes that `Φ` increases, but then it keeps `x=πr²/n`, and `ln(1+√πτ/√(nx))` is not small for small `x`. With `R` in place of `r` the estimate of the paper is right.)
 `x=1-ε`, `n! ≥ √(2πn)(n/e)^n`: `Φ(R) ≤ τ (x+√(πx)τ/√n)^n e^{n-nx+√(πxn)τ} ≤ τ exp(n(1-x+ln x)+√(πn/x)τ+√(πxn)τ)`, and `1-x+ln x=ε+ln(1-ε) ≤ -ε²/2`. For `n` large `√(πn/x)τ+√(πxn)τ ≤ nε²/8` and `τ ≤ e^{nε²/8}`. Total `≤ e^{-nε²/4}`.
+
+## Implementation notes
+All of `MZFock/IncompleteGamma.lean` is proved; the argument is that of the document. Details:
+- `incGammaC_eq` is proved first; `incGamma_eq` follows from it through `incGammaC_ofReal`.
+- Dominated convergence: the majorant `e^{-v²/6} + e^{-(1-ln 2)|v|}` is used as written. For
+  `0 ≤ u ≤ 1`, `ln(1+u) ≤ u - u²/6` comes from `1 + w + w²/2 ≤ e^w`, `w = u - u²/6`.
+- Lemma 3.1: the mean value inequality is applied on the closed disc of centre `a` and radius
+  `πrτ` (it contains the segment `[a, ζ]`).
