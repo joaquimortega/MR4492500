@@ -42,6 +42,11 @@ variable {f : ℂ → ℂ} {Λ : Set ℂ}
 /-- The constant `c_ρ = e^{πρ²} / (πρ²)` in (12). -/
 noncomputable def tailConst (ρ : ℝ) : ℝ := Real.exp (Real.pi * ρ ^ 2) / (Real.pi * ρ ^ 2)
 
+/-- The constant `c_ρ` is nonnegative. -/
+theorem tailConst_nonneg (ρ : ℝ) : 0 ≤ tailConst ρ := by
+  unfold tailConst
+  positivity
+
 /-- `|f(w)|² / k(w, w) = |f(w)|² e^{-π|w|²}`. -/
 theorem enorm_sq_div_fockKernel (f : ℂ → ℂ) (w : ℂ) :
     ‖f w‖ₑ ^ 2 / ‖fockKernel w w‖ₑ =
@@ -290,9 +295,7 @@ theorem exists_upper_iff_isRelativelySeparated :
     obtain ⟨P, hP, hU⟩ := exists_partition_of_encard_le one_pos hN
     exact ⟨_, 1, P, one_pos, hP, hU⟩
   · rintro ⟨K, δ, P, hδ, hP, hU⟩
-    have hc : 0 ≤ tailConst (δ / 2) := by
-      unfold tailConst
-      positivity
+    have hc := tailConst_nonneg (δ / 2)
     refine ⟨tailConst (δ / 2) * K + 1, by positivity, fun f hf ↦ ?_⟩
     refine (sampleSum_le_fockSq_of_iUnion hf.differentiable hδ hP hU.ge).trans ?_
     gcongr

@@ -63,7 +63,7 @@ classification:
 
 status:
   scope: >-
-    Proved: all the results of the paper, and the quoted results that the proofs here need. About 8600 lines in
+    Proved: all the results of the paper, and the quoted results that the proofs here need. About 8500 lines in
     MZFock/ (20 files). No sorry, axiom or native_decide; no linter warning with the Mathlib standard
     set; 64 main theorems checked by lake comparator.
   sorry_count: 0

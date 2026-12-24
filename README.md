@@ -59,7 +59,7 @@ Not formalized: the asymptotic expansions (9) and (10) of the incomplete gamma f
 - [comparator](https://github.com/leanprover/comparator) checks the 64 main theorems. `MZFockChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
 - `lake build` gives no warning (Mathlib standard linter set) and `#lint` finds nothing. See [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 - The axioms of all the theorems are `propext`, `Classical.choice` and `Quot.sound`.
-- `MZFock/` has @FILES@ files and about @LINES@ lines.
+- `MZFock/` has 20 files and about 8500 lines.
 
 ## Building
 

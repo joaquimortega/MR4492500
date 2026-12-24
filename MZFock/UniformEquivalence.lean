@@ -387,7 +387,7 @@ private lemma isSeparatedBy_of_lowerRiesz {A c : ℝ} (hA : 0 < A) (hc : 0 < c) 
     rw [he, ← Real.sqrt_mul (norm_nonneg _)]
     refine Real.sqrt_le_sqrt ?_
     have := hK l hl
-    rw [fockKernel_self, Complex.norm_of_nonneg (Real.exp_pos _).le] at this
+    rw [norm_fockKernel_self] at this
     rwa [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
   have hlip := (memFock_eval p).norm_mul_exp_le_of_apply_eq_zero (x := l)
     (inv_nonneg.2 hA.le) hpn hm0
@@ -729,7 +729,7 @@ private lemma upperMZ_of_lowerRiesz {A c : ℝ} (hA : 0 < A) (hc : 0 < c)
     rw [← Finset.mem_coe, hs] at hl
     exact lt_of_not_ge fun hle ↦ hl.2 ⟨hl.1, hle⟩
   have hunion : Λ = Λ₁ ∪ (s : Set ℂ) := by rw [hs, union_sdiff_cancel hsub]
-  have ht : 0 ≤ tailConst (√(c * A / Real.pi) / 2) := by unfold tailConst; positivity
+  have ht : 0 ≤ tailConst (√(c * A / Real.pi) / 2) := tailConst_nonneg _
   rw [ENNReal.ofReal_add (mul_nonneg (inv_nonneg.2 hc.le) ht) (by positivity), add_mul]
   calc sampleSum (fockKernelN n) Λ (fun z ↦ p.eval z)
       = sampleSum (fockKernelN n) (Λ₁ ∪ (s : Set ℂ)) (fun z ↦ p.eval z) := by rw [← hunion]
@@ -743,7 +743,7 @@ theorem exists_upperRiesz_of_lowerRiesz {A : ℝ} (hA : 0 < A) :
   obtain ⟨c, hc, hK⟩ := corollary3_1 1
   set B := c⁻¹ * tailConst (√(c * A / Real.pi) / 2) + 16 / A
   have hB0 : 0 ≤ B := by
-    have : 0 ≤ tailConst (√(c * A / Real.pi) / 2) := by unfold tailConst; positivity
+    have : 0 ≤ tailConst (√(c * A / Real.pi) / 2) := tailConst_nonneg _
     positivity
   refine ⟨B + 1, by linarith, fun n Λ h ↦ upperRiesz_iff_upperMZ.2 fun p hp ↦ ?_⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn

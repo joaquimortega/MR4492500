@@ -37,16 +37,6 @@ namespace MZFock
 
 /-! ### The steps of the proof of the main theorem -/
 
-/-- A constant multiple of an element of the Fock space is in the Fock space. -/
-private lemma memFock_const_mul {f : ℂ → ℂ} (hf : MemFock f) (c : ℂ) :
-    MemFock fun z ↦ c * f z := by
-  refine ⟨hf.differentiable.const_mul c, ?_⟩
-  have : fockSq (fun z ↦ c * f z) = ‖c‖ₑ ^ 2 * fockSq f := by
-    rw [fockSq, fockSq, ← lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)]
-    simp only [eNorm_mul, mul_pow, mul_assoc]
-  rw [this]
-  exact ENNReal.mul_lt_top (ENNReal.pow_lt_top eNorm_lt_top) hf.fockSq_lt_top
-
 /-- Step 1: a sampling set is a set of uniqueness. -/
 private lemma eq_zero_of_eqOn_zero {A B : ℝ} {Λ : Set ℂ} (hA : 0 < A) (h : SamplingBounds A B Λ)
     {f : ℂ → ℂ} (hf : MemFock f) (h0 : ∀ w ∈ Λ, f w = 0) (z : ℂ) : f z = 0 := by
@@ -160,7 +150,7 @@ private lemma dslope_generating {A B : ℝ} {Λ : Set ℂ} (hA : 0 < A) (h : Sam
   set G : ℂ → ℂ := fun z ↦ (z - l₀) * g₀ z
   have hGΛ : ∀ w ∈ Λ, G w = 0 := generating_eq_zero h0
   have hH : MemFock (dslope G l) := memFock_dslope hg₀ l₀ l (hGΛ l hl)
-  have hzero := eq_zero_of_eqOn_zero hA h (hH.sub (memFock_const_mul hg (deriv G l))) <| by
+  have hzero := eq_zero_of_eqOn_zero hA h (hH.sub (hg.const_mul (deriv G l))) <| by
     intro w hw
     rcases eq_or_ne w l with rfl | hne
     · simp [hg1]
@@ -292,18 +282,8 @@ private lemma sum_sum_inv_sq_le {b : ℂ → ℝ} {C : ℝ} {s : Finset ℂ} (hb
 private lemma memFock_fockKernel (z : ℂ) :
     MemFock (fun w ↦ fockKernel w z) ∧
       fockSq (fun w ↦ fockKernel w z) = ENNReal.ofReal (Real.exp (Real.pi * ‖z‖ ^ 2)) := by
-  have e : (fun w ↦ fockKernel w z) = ofL2 (kernelVec z) :=
-    funext fun w ↦ (inner_kernelVec w z).symm
-  have hn : ‖kernelVec z‖ ^ 2 = Real.exp (Real.pi * ‖z‖ ^ 2) := by
-    have h1 : ((‖kernelVec z‖ ^ 2 : ℝ) : ℂ) = (Real.exp (Real.pi * ‖z‖ ^ 2) : ℝ) := by
-      rw [Complex.ofReal_pow]
-      refine (inner_self_eq_norm_sq_to_K (𝕜 := ℂ) (kernelVec z)).symm.trans ?_
-      rw [inner_kernelVec, fockKernel, mul_assoc, Complex.mul_conj']
-      push_cast
-      rfl
-    exact_mod_cast h1
-  refine ⟨memFock_iff_exists_ofL2.2 ⟨_, e⟩, ?_⟩
-  rw [e, fockSq_ofL2, hn]
+  exact ⟨memFock_iff_exists_ofL2.2 ⟨kernelVec z, funext fun w ↦ (inner_kernelVec w z).symm⟩,
+    fockSq_fockKernel z⟩
 
 /-- `|k(w, z)|² e^{-π|w|²} = e^{π|z|²} e^{-π|w - z|²}`. -/
 private lemma enorm_fockKernel_sq_mul (w z : ℂ) :
@@ -337,13 +317,10 @@ private lemma lintegral_gaussian_tail_le {r : ℝ} (hr : 0 ≤ r) (z : ℂ) :
     refine lintegral_congr fun w ↦ ?_
     simp only [indicator, mem_compl_iff, mem_closedBall, dist_eq_norm, sub_zero]
   have h1 := lemma2_2 (n := 0) (p := 1) (by simp) hx0
-  have h2 : fockSq (fun w ↦ (1 : ℂ[X]).eval w) = 1 := by
-    rw [fockSq_eval (n := 0) (by simp)]
-    simp
   have h3 : incGamma 0 x = Real.exp (-x) := by
     simp only [incGamma, pow_zero, one_mul]
     exact integral_exp_neg_Ioi x
-  rw [h2, h3] at h1
+  rw [fockSq_eval_one, h3] at h1
   rw [htr]
   simpa using h1
 
@@ -353,10 +330,8 @@ private lemma exists_relatively_dense {A B δ : ℝ} {Λ : Set ℂ} (hA : 0 < A)
     ∃ R₀ : ℝ, 1 ≤ R₀ ∧ δ ≤ R₀ ∧ ∀ z : ℂ, ∃ μ ∈ Λ, ‖μ - z‖ ≤ R₀ := by
   set ρ := δ / 2
   have hρ0 : 0 < ρ := half_pos hδ
-  set c := tailConst ρ with hc
-  have hc0 : 0 ≤ c := by
-    rw [hc, tailConst]
-    positivity
+  set c := tailConst ρ
+  have hc0 : 0 ≤ c := tailConst_nonneg _
   set r := max (max 1 δ) (c / (Real.pi * A)) + 1 with hr
   have hr1 : max 1 δ + 1 ≤ r := by
     rw [hr]

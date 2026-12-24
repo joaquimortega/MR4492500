@@ -91,8 +91,7 @@ private lemma tendsto_smul_kernelVecTrunc {φ : ℕ → ℕ} (hφ : StrictMono �
   set a := ((√‖fockKernel w w‖)⁻¹ : ℂ) • kernelVec w with ha
   set b := fun j ↦
     ((√‖fockKernelN (φ j) (u j) (u j)‖)⁻¹ : ℂ) • kernelVecTrunc (φ j) (u j) with hb
-  have hk : ‖fockKernel w w‖ = Real.exp (Real.pi * ‖w‖ ^ 2) := by
-    rw [fockKernel_self, Complex.norm_of_nonneg (Real.exp_pos _).le]
+  have hk := norm_fockKernel_self w
   have ha1 : ‖a‖ = 1 := norm_inv_sqrt_smul_kernelVec w
   have hb1 : ∀ j, ‖b j‖ = 1 := fun j ↦ norm_inv_sqrt_smul_kernelVecTrunc _ _
   -- the inner product tends to `1`

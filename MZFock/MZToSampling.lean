@@ -221,9 +221,8 @@ private lemma fockSq_le_sampleSum_eval {Λ : ℕ → Set ℂ} {A B : ℝ} (hA : 
       2 * (C * sampleSum fockKernel L (fun z ↦ p.eval z)) := by
   set f : ℂ → ℂ := fun z ↦ p.eval z
   obtain ⟨N, n₂, hunion⟩ := lemma5_1_union (ε := 1 / 4) (by norm_num) B one_pos
-  have hc : 0 ≤ 2 * (tailConst (1 / 2) * N) := by
-    rw [tailConst]
-    positivity
+  have hc : 0 ≤ 2 * (tailConst (1 / 2) * N) :=
+    mul_nonneg zero_le_two (mul_nonneg (tailConst_nonneg _) (Nat.cast_nonneg _))
   obtain ⟨R, -, hfar⟩ := exists_radius_mass_le p hc (half_pos hA)
   set e : ℕ → ℝ≥0∞ := fun n ↦ fockSq f * ENNReal.ofReal (n.factorial /
     (p.natDegree.factorial * (n * (1 - 1 / 4)) ^ (n - p.natDegree)) *

@@ -110,9 +110,7 @@ private lemma sampleSum_sdiff_fockDisc_le {Λ : Set ℂ} {δ τ τ₁ ε : ℝ} 
   have h3ρ : 0 ≤ 3 * √Real.pi * (δ / 2) := by positivity
   have hτ0 : 0 ≤ τ := by linarith
   have hx : (0 : ℝ) ≤ n + √n * τ := by positivity
-  have hc : 0 ≤ tailConst (δ / 2) * K := by
-    rw [tailConst]
-    positivity
+  have hc : 0 ≤ tailConst (δ / 2) * K := mul_nonneg (tailConst_nonneg _) (Nat.cast_nonneg _)
   have h13 := sampleSum_le_of_iUnion (Λ := Λ \ fockDisc (n + √n * τ))
     (memFock_eval p).differentiable hδ hP (sdiff_subset.trans hU.ge)
     (R := √((n + √n * τ) / Real.pi)) fun w hw ↦ by
@@ -144,10 +142,8 @@ theorem theorem4_1_bounds {Λ : Set ℂ} {A B : ℝ} (hA : 0 < A)
   have hrs : IsRelativelySeparated Λ :=
     exists_upper_iff_isRelativelySeparated.1 ⟨B, hB, fun f hf ↦ (hΛ f hf).2⟩
   obtain ⟨K, δ, P, hδ, hP, hU⟩ := id hrs
-  set c := tailConst (δ / 2) * K with hcdef
-  have hc : 0 ≤ c := by
-    rw [hcdef, tailConst]
-    positivity
+  set c := tailConst (δ / 2) * K
+  have hc : 0 ≤ c := mul_nonneg (tailConst_nonneg _) (Nat.cast_nonneg _)
   set ε := η * A / (c + 1) with hεdef
   have hε : 0 < ε := by positivity
   obtain ⟨τ₁, hτ₁, n₁, h31⟩ := proposition3_1_i hε

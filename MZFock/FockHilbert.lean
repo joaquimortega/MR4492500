@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import MZFock.FockNorm
-public import MZFock.HilbertTools
 
 /-!
 # The Fock space as a Hilbert space

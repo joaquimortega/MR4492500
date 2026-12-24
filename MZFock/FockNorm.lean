@@ -381,6 +381,16 @@ theorem MemFock.sub {f g : ℂ → ℂ} (hf : MemFock f) (hg : MemFock g) :
     ⟨ENNReal.mul_lt_top ENNReal.ofNat_lt_top hf.fockSq_lt_top,
       ENNReal.mul_lt_top ENNReal.ofNat_lt_top hg.fockSq_lt_top⟩)
 
+/-- A constant multiple of a function of the Fock space is in the Fock space. -/
+theorem MemFock.const_mul {f : ℂ → ℂ} (hf : MemFock f) (c : ℂ) :
+    MemFock fun z ↦ c * f z := by
+  refine ⟨hf.differentiable.const_mul c, ?_⟩
+  have : fockSq (fun z ↦ c * f z) = ‖c‖ₑ ^ 2 * fockSq f := by
+    rw [fockSq, fockSq, ← lintegral_const_mul' _ _ (ENNReal.pow_ne_top eNorm_ne_top)]
+    simp only [eNorm_mul, mul_pow, mul_assoc]
+  rw [this]
+  exact ENNReal.mul_lt_top (ENNReal.pow_lt_top eNorm_lt_top) hf.fockSq_lt_top
+
 /-- Polynomials are dense in the Fock space. -/
 theorem exists_polynomial_fockSq_sub_lt {f : ℂ → ℂ} (hf : MemFock f) {ε : ℝ} (hε : 0 < ε) :
     ∃ p : ℂ[X], fockSq (fun z ↦ f z - p.eval z) < ENNReal.ofReal ε := by

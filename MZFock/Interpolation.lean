@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import MZFock.HilbertTools
 public import MZFock.Tail
 
 /-!
@@ -48,7 +49,7 @@ private noncomputable def uFin (n : ℕ) (w : ℂ) : EuclideanSpace ℂ (Fin (n 
 
 private theorem sqrt_norm_fockKernel_self (w : ℂ) :
     √‖fockKernel w w‖ = Real.exp (Real.pi * ‖w‖ ^ 2 / 2) := by
-  rw [fockKernel_self, Complex.norm_of_nonneg (Real.exp_nonneg _), ← Real.exp_half]
+  rw [norm_fockKernel_self, ← Real.exp_half]
 
 private theorem inner_uVec (c : lp (fun _ : ℕ ↦ ℂ) 2) (w : ℂ) :
     inner ℂ (uVec w) c = ofL2 c w * Real.exp (-(Real.pi * ‖w‖ ^ 2 / 2)) := by
@@ -203,8 +204,7 @@ theorem MemFock.norm_mul_exp_le_of_apply_eq_zero {f : ℂ → ℂ} (hf : MemFock
 /-- The normalized kernel `κ_w`, as a vector of `ℓ²`, has norm one. -/
 theorem norm_inv_sqrt_smul_kernelVec (w : ℂ) :
     ‖((√‖fockKernel w w‖)⁻¹ : ℂ) • kernelVec w‖ = 1 := by
-  have h : ‖kernelVec w‖ ^ 2 = ‖fockKernel w w‖ := by
-    rw [← inner_kernelVec, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm]
+  have h := norm_sq_kernelVec w
   have hK : 0 < ‖fockKernel w w‖ := norm_pos_iff.2 (Complex.exp_ne_zero _)
   rw [← h, Real.sqrt_sq (norm_nonneg _)]
   refine norm_smul_inv_norm (𝕜 := ℂ) fun h0 ↦ hK.ne ?_
@@ -467,8 +467,7 @@ private theorem norm_uVec_sub_uTrunc_sq_le (n : ℕ) (w : ℂ) :
     div_le_one_of_le₀ (incGamma_le_factorial n hx) (Nat.cast_nonneg _)
   set E : ℝ := Real.exp (Real.pi * ‖w‖ ^ 2)
   have hE0 : 0 < E := Real.exp_pos _
-  have hK : ‖fockKernel w w‖ = E := by
-    rw [fockKernel_self, Complex.norm_of_nonneg (Real.exp_nonneg _)]
+  have hK : ‖fockKernel w w‖ = E := norm_fockKernel_self w
   have hKn : ‖fockKernelN n w w‖ = E * q := norm_fockKernelN_self n w
   have hin : inner ℂ (kernelVec w) (kernelVecTrunc n w) = ((E * q : ℝ) : ℂ) := by
     have h1 : inner ℂ (kernelVec w) (kernelVecTrunc n w) = fockKernelN n w w :=
