@@ -19,6 +19,7 @@ Paper: K. Gröchenig, J. Ortega-Cerdà, *Marcinkiewicz–Zygmund inequalities fo
 | E-13 | Section 7 | `B φ_z = e^{-π\|z\|²/2} k_z` | factor `2^{-1/4} e^{-iπxy}` | `bargmann_gaussianShift` |
 | E-14 | Sections 1 and 7 | `φ_z` with exponents of opposite sign | the two differ by `z ↦ z̄` | `theorem1_3` |
 | E-15 | (2) and Section 7 | norms without squares | squares | `SamplingBounds` |
+| E-17 | Theorem 5.1, proof, (i) | `#(Λ ∩ B̄(w,ρ)) ≤ C` for closed discs | open discs: a bound for the closed discs of `Λₙ` does not pass to the limit | `WeaklyConverges.encard_inter_ball_le` |
 | E-16 | Theorem 4.1, appendix | "Corollary 3.1 (i)" | Proposition 3.1 (i) | – |
 
 ## Clarifications
