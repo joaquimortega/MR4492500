@@ -9,3 +9,7 @@
 8. **`Vₙ`.** Span induction: `B` maps it to polynomials of degree `≤n`.
 9. **Theorem 7.1.** `f∈V_n`, `p=Bf∈𝒫_n`. Upper inequality: sampling. Lower: Theorem 4.1 gives `A'‖p‖² ≤ ∑_{Λ_n}|p|²/K_n`, and Corollary 3.1 `K_n ≥ cK` on `π|z|² ≤ n+√nτ`; so `∑_{Λ_n}|p|²/K ≥ cA'‖p‖²`. The bounds hold for `n≥n₀`; for small `n` the set can be empty.
 10. **Conjugation.** `f^*(z)=conj f(z̄)` is an isometry of `ℱ²`, `|f^*(λ)|=|f(λ̄)|`. **Theorem 1.3**: `(h_0)_z(t)=2^{1/4}φ_{z̄}(t)`; use 7.1 for `{λ̄}`; the discs are invariant.
+
+## Implementation notes
+* 2 and 7: the identity `|Bf(z)|²e^{-π|z|²}=√2|⟨f,φ_z⟩|²` is the public lemma `enorm_bargmann_sq_mul`, used both for the isometry and for the frame equivalence.
+* 5: the polynomials are defined by recursion (`gaussPoly`); `Polynomial.deriv_gaussian_eq_hermite_mul_gaussian` is not used.

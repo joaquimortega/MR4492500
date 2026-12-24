@@ -7,6 +7,7 @@ module
 
 public import MZFock.FockHilbert
 import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # The Bargmann transform (Section 7)
@@ -14,13 +15,17 @@ import TauCeti.Analysis.Fourier.LpSpace
 The Bargmann transform is an isometry from `L²(ℝ)` onto the Fock space which maps the Hermite
 functions to the normalized monomials.
 
+The proofs are those of Section 7 of K. Gröchenig, J. Ortega-Cerdà, *Marcinkiewicz–Zygmund
+inequalities for polynomials in Fock space*, Math. Z. 302 (2022), 1409–1428.
+
 ## Implementation notes
 
-* Isometry: Plancherel on `L¹ ∩ L²` in the imaginary part, then Tonelli, as in the document.
+* Isometry: Plancherel on `L¹ ∩ L²` in the imaginary part of `z`, then Tonelli.
+* Surjectivity: the range is closed, and a vector orthogonal to it is orthogonal to all the
+  reproducing kernels, which are multiples of the transforms of the shifted Gaussians.
 * Hermite functions: the polynomials `q_k` with `Dᵏ e^{-2πt²} = q_k e^{-2πt²}` are defined by their
   recursion (`gaussPoly`) instead of being obtained from Mathlib's Hermite polynomials.
-* NOTEBOOK: `B φ_z` is a multiple of the reproducing kernel; the paper omits the factor
-  `2^{-1/4} e^{-iπxy} e^{-π|z|²/2}`.
+* `B φ_z` is a multiple of the reproducing kernel, not the kernel itself; see E-13 in `NOTEBOOK.md`.
 -/
 
 public section
@@ -29,6 +34,12 @@ open MeasureTheory Metric Polynomial Set Filter
 open scoped ENNReal NNReal ComplexConjugate Topology FourierTransform
 
 namespace MZFock
+
+/-- `‖z‖² = (re z)² + (im z)²`, read in `ℂ`. -/
+private theorem ofReal_norm_sq (z : ℂ) : (‖z‖ : ℂ) ^ 2 = (z.re : ℂ) ^ 2 + (z.im : ℂ) ^ 2 := by
+  rw [← Complex.ofReal_pow, Complex.sq_norm, Complex.normSq_apply]
+  push_cast
+  ring
 
 /-- The inner products with the time-frequency shifts of the Gaussian are values of the Bargmann
 transform: `⟨f, φ_z⟩ = 2^{-1/4} e^{iπxy} e^{-π|z|²/2} B f(z)`. -/
@@ -62,12 +73,8 @@ theorem integral_mul_conj_gaussianShift (f : ℝ → ℂ) (z : ℂ) :
         Complex.exp (-(Real.pi * z.re ^ 2)) := by
     rw [← Complex.exp_add, ← Complex.exp_add]
     congr 1
-    have hn : (‖z‖ : ℂ) ^ 2 = (z.re : ℂ) ^ 2 + (z.im : ℂ) ^ 2 := by
-      rw [← Complex.ofReal_pow, Complex.sq_norm, Complex.normSq_apply]
-      push_cast
-      ring
     have hz : z ^ 2 = ((z.re : ℂ) + z.im * Complex.I) ^ 2 := by rw [Complex.re_add_im]
-    rw [hn, hz]
+    rw [ofReal_norm_sq, hz]
     linear_combination (-(Real.pi : ℂ) * (z.im : ℂ) ^ 2 / 2) * Complex.I_sq
   simp_rw [hpt]
   rw [integral_const_mul, bargmann, Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_exp]
@@ -125,13 +132,17 @@ private theorem norm_cexp_bargmann_le {z : ℂ} {R : ℝ} (hz : ‖z‖ ≤ R) (
     exact mul_le_mul_of_nonneg_right ((Complex.abs_re_le_norm z).trans hz) (abs_nonneg t)
   nlinarith [Real.pi_pos, mul_le_mul_of_nonneg_left h Real.pi_pos.le]
 
-/-- The integral in the Bargmann transform of an `L²` function converges. -/
-private theorem integrable_bargmann {f : ℝ → ℂ} (hf : MemLp f 2) (z : ℂ) :
-    Integrable fun t : ℝ ↦ f t * Complex.exp (2 * Real.pi * z * t - Real.pi * t ^ 2) := by
-  refine hf.integrable_mul ((memLp_exp_abs (2 * Real.pi * ‖z‖)).mono (by fun_prop)
-    (.of_forall fun t ↦ ?_))
+/-- The kernel of the Bargmann transform is in `L²(ℝ)`. -/
+private theorem memLp_cexp_bargmann (z : ℂ) :
+    MemLp (fun t : ℝ ↦ Complex.exp (2 * Real.pi * z * t - Real.pi * t ^ 2)) 2 := by
+  refine (memLp_exp_abs (2 * Real.pi * ‖z‖)).mono (by fun_prop) (.of_forall fun t ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity)]
   exact norm_cexp_bargmann_le le_rfl t
+
+/-- The integral in the Bargmann transform of an `L²` function converges. -/
+private theorem integrable_bargmann {f : ℝ → ℂ} (hf : MemLp f 2) (z : ℂ) :
+    Integrable fun t : ℝ ↦ f t * Complex.exp (2 * Real.pi * z * t - Real.pi * t ^ 2) :=
+  hf.integrable_mul (memLp_cexp_bargmann z)
 
 /-- The integral in the Bargmann transform of an `L²` function is entire. -/
 private theorem differentiable_integral_bargmann {f : ℝ → ℂ} (hf : MemLp f 2) :
@@ -176,8 +187,9 @@ private theorem differentiable_bargmann {f : ℝ → ℂ} (hf : MemLp f 2) :
   unfold bargmann
   exact ((differentiable_integral_bargmann hf).const_mul _).mul (by fun_prop)
 
-/-- The density of the Fock norm of `B f` is `√2 |⟨f, φ_z⟩|²`. -/
-private theorem enorm_bargmann_sq_mul (f : ℝ → ℂ) (z : ℂ) :
+/-- The density of the Fock norm of `B f` is `√2 |⟨f, φ_z⟩|²`:
+`|B f(z)|² e^{-π|z|²} = √2 |⟨f, φ_z⟩|²`. -/
+theorem enorm_bargmann_sq_mul (f : ℝ → ℂ) (z : ℂ) :
     ‖bargmann f z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-(Real.pi * ‖z‖ ^ 2))) =
       ENNReal.ofReal √2 * ‖∫ t, f t * conj (gaussianShift z t)‖ₑ ^ 2 := by
   have h2 : √2 * ((2 : ℝ) ^ (-(1 / 4) : ℝ)) ^ 2 = 1 := by
@@ -200,14 +212,8 @@ private theorem enorm_bargmann_sq_mul (f : ℝ → ℂ) (z : ℂ) :
 /-- Plancherel on `L¹ ∩ L²`, with the integral of the square of the extended norm. -/
 private theorem lintegral_enorm_fourier_sq {g : ℝ → ℂ} (hg : Integrable g) (hg₂ : MemLp g 2) :
     ∫⁻ ξ, ‖𝓕 g ξ‖ₑ ^ 2 = ∫⁻ t, ‖g t‖ₑ ^ 2 := by
-  have key : ∀ u : ℝ → ℂ, AEStronglyMeasurable u volume →
-      eLpNorm u 2 volume ^ 2 = ∫⁻ t, ‖u t‖ₑ ^ 2 := by
-    intro u hu
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top hu,
-      ENNReal.toReal_ofNat, ← ENNReal.rpow_mul_natCast]
-    simp
-  rw [← key _ hg.continuous_fourier.aestronglyMeasurable, ← key _ hg₂.aestronglyMeasurable,
-    hg.eLpNorm_fourier_two_eq hg₂]
+  rw [← TauCeti.eLpNorm_two_sq_eq_lintegral hg.continuous_fourier.aestronglyMeasurable,
+    ← TauCeti.eLpNorm_two_sq_eq_lintegral hg₂.aestronglyMeasurable, hg.eLpNorm_fourier_two_eq hg₂]
 
 /-- For a fixed real part `x` of `z`, the integral of `|⟨f, φ_z⟩|²` in the imaginary part. -/
 private theorem lintegral_inner_gaussianShift {f : ℝ → ℂ} (hf : MemLp f 2) (x : ℝ) :
@@ -289,11 +295,8 @@ theorem memFock_bargmann {f : ℝ → ℂ} (hf : MemLp f 2) :
     rw [lintegral_const_mul _ (by fun_prop), mul_left_comm, sqrt_two_mul_lintegral_gaussian,
       mul_one]
   refine ⟨⟨hd, h ▸ ?_⟩, h⟩
-  have := ENNReal.pow_lt_top (n := 2) hf.eLpNorm_lt_top
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-    hf.aestronglyMeasurable,
-    ENNReal.toReal_ofNat, ← ENNReal.rpow_mul_natCast] at this
-  simpa [lineSq] using this
+  rw [lineSq, ← TauCeti.eLpNorm_two_sq_eq_lintegral hf.aestronglyMeasurable]
+  exact ENNReal.pow_lt_top hf.eLpNorm_lt_top
 
 /-- The Bargmann transform is linear on `L²(ℝ)`. -/
 theorem bargmann_add_smul {f g : ℝ → ℂ} (hf : MemLp f 2) (hg : MemLp g 2) (a b : ℂ) :
@@ -349,12 +352,8 @@ theorem bargmann_gaussianShift (z w : ℂ) :
         Complex.exp (-(Real.pi * Complex.I * z.re * z.im)) * fockKernel w z := by
     rw [fockKernel, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add]
     congr 1
-    have hn : (‖z‖ : ℂ) ^ 2 = (z.re : ℂ) ^ 2 + (z.im : ℂ) ^ 2 := by
-      rw [← Complex.ofReal_pow, Complex.sq_norm, Complex.normSq_apply]
-      push_cast
-      ring
     have : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
-    rw [hn, hz]
+    rw [ofReal_norm_sq, hz]
     field_simp
     linear_combination (4 * (z.im : ℂ) ^ 2) * Complex.I_sq
   unfold bargmann
@@ -402,10 +401,7 @@ private theorem norm_bargmannCoeff (f : Lp ℂ 2 (volume : Measure ℝ)) :
     ‖bargmannCoeff f‖ = ‖f‖ := by
   have h : ENNReal.ofReal (‖bargmannCoeff f‖ ^ 2) = ‖f‖ₑ ^ 2 := by
     rw [← fockSq_ofL2, ofL2_bargmannCoeff, (memFock_bargmann (Lp.memLp f)).2, Lp.eNorm_def,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
-        (Lp.aestronglyMeasurable f),
-      ENNReal.toReal_ofNat, ← ENNReal.rpow_mul_natCast]
-    simp [lineSq]
+      TauCeti.eLpNorm_two_sq_eq_lintegral (Lp.aestronglyMeasurable f), lineSq]
   rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm] at h
   have h' : ‖bargmannCoeff f‖ₑ = ‖f‖ₑ :=
     ENNReal.rpow_left_injective (two_ne_zero' ℝ) (by simpa only [ENNReal.rpow_two] using h)
@@ -530,24 +526,22 @@ theorem memLp_hermiteFun (k : ℕ) : MemLp (hermiteFun k) 2 := by
   rw [hermiteFun_eq]
   rfl
 
+/-- `e^{-πt²}` times the kernel of the Bargmann transform is `e^{-2πt²} e^{2πzt}`. -/
+private theorem cexp_neg_mul_cexp_bargmann (z : ℂ) (t : ℝ) :
+    Complex.exp (-(Real.pi * t ^ 2)) * Complex.exp (2 * Real.pi * z * t - Real.pi * t ^ 2) =
+      Complex.exp (-(2 * Real.pi * t ^ 2)) * Complex.exp (2 * Real.pi * z * t) := by
+  rw [← Complex.exp_add, ← Complex.exp_add]
+  ring_nf
+
 private theorem integrable_gaussPoly_mul_cexp (p : ℝ[X]) (z : ℂ) :
     Integrable fun t : ℝ ↦ ((p.eval t * Real.exp (-(2 * Real.pi * t ^ 2)) : ℝ) : ℂ) *
       Complex.exp (2 * Real.pi * z * t) := by
-  have h : MemLp (fun t : ℝ ↦ Complex.exp (2 * Real.pi * z * t - Real.pi * t ^ 2)) 2 := by
-    refine (memLp_exp_abs (2 * Real.pi * ‖z‖)).mono (by fun_prop) (.of_forall fun t ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact norm_cexp_bargmann_le le_rfl t
-  refine (((memLp_eval_mul_exp p).ofReal (K := ℂ)).integrable_mul h).congr
-    (.of_forall fun t ↦ ?_)
-  have he : Complex.exp (-(Real.pi * t ^ 2)) *
-      Complex.exp (2 * Real.pi * z * t - Real.pi * t ^ 2) =
-        Complex.exp (-(2 * Real.pi * t ^ 2)) * Complex.exp (2 * Real.pi * z * t) := by
-    rw [← Complex.exp_add, ← Complex.exp_add]
-    ring_nf
+  refine (((memLp_eval_mul_exp p).ofReal (K := ℂ)).integrable_mul
+    (memLp_cexp_bargmann z)).congr (.of_forall fun t ↦ ?_)
   change ((p.eval t * Real.exp (-(Real.pi * t ^ 2)) : ℝ) : ℂ) *
     Complex.exp (2 * Real.pi * z * t - Real.pi * t ^ 2) = _
   push_cast
-  linear_combination ((p.eval t : ℝ) : ℂ) * he
+  linear_combination ((p.eval t : ℝ) : ℂ) * cexp_neg_mul_cexp_bargmann z t
 
 /-- The case `k = 0` of the integrations by parts: a Gaussian integral. -/
 private theorem integral_gaussian_mul_cexp (z : ℂ) :
@@ -615,14 +609,9 @@ theorem bargmann_hermiteFun (k : ℕ) : bargmann (hermiteFun k) = monomialFock k
       (c : ℂ) * ((((gaussPoly k).eval t * Real.exp (-(2 * Real.pi * t ^ 2)) : ℝ) : ℂ) *
         Complex.exp (2 * Real.pi * z * t)) := by
     intro t
-    have he : Complex.exp (-(Real.pi * t ^ 2)) *
-        Complex.exp (2 * Real.pi * z * t - Real.pi * t ^ 2) =
-          Complex.exp (-(2 * Real.pi * t ^ 2)) * Complex.exp (2 * Real.pi * z * t) := by
-      rw [← Complex.exp_add, ← Complex.exp_add]
-      ring_nf
     rw [hermiteFun_eq, ← hc]
     push_cast
-    linear_combination ((c : ℂ) * ((gaussPoly k).eval t : ℝ)) * he
+    linear_combination ((c : ℂ) * ((gaussPoly k).eval t : ℝ)) * cexp_neg_mul_cexp_bargmann z t
   set a : ℂ := (((2 : ℝ) ^ (1 / 4 : ℝ) : ℝ) : ℂ) with ha
   set b : ℂ := (((2 : ℝ) ^ (-(1 / 2) : ℝ) : ℝ) : ℂ) with hb
   set r : ℂ := ((√(Real.pi ^ k / k.factorial) : ℝ) : ℂ) with hr

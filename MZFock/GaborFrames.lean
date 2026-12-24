@@ -14,12 +14,17 @@ public import MZFock.SamplingToMZ
 The Bargmann transform turns frame inequalities for the time-frequency shifts of the Gaussian into
 sampling inequalities in the Fock space, so Theorem 7.1 follows from Theorem 4.1.
 
+The statements are those of K. Gröchenig, J. Ortega-Cerdà, *Marcinkiewicz–Zygmund inequalities for
+polynomials in Fock space*, Math. Z. 302 (2022), 1409–1428.
+
 ## Implementation notes
 
-* NOTEBOOK: Theorem 7.1 needs `τ` large enough, and Theorems 1.3 and 7.1 hold only for `n ≥ n₀`
-  (for `n = 0` and `0 ∉ Λ` the family is empty).
-* NOTEBOOK: Theorem 1.3 uses `π(λ) h_0 = 2^{1/4} φ_{λ̄}`, so its points are reflected and its
-  bounds are those of Theorem 7.1 for `Λ̄` times `√2`.
+* The upper frame bound of Theorem 7.1 is the upper sampling bound of `Λ`. The lower bound comes
+  from Theorem 4.1 and the comparison of the kernels `kₙ` and `k` of Corollary 3.1.
+* Theorem 7.1 needs `τ` large enough (see E-18 in `NOTEBOOK.md`), and Theorems 1.3 and 7.1 hold
+  only for `n ≥ n₀` (see C-01 there).
+* Theorem 1.3 uses `π(λ) h_0 = 2^{1/4} φ_{λ̄}`, so it is Theorem 7.1 for the reflected set `Λ̄`,
+  with the bounds multiplied by `√2`.
 -/
 
 public section
@@ -35,28 +40,9 @@ private theorem tsum_inner_gaussianShift (Λ : Set ℂ) (f : ℝ → ℂ) :
       ENNReal.ofReal ((√2)⁻¹) * sampleSum fockKernel Λ (bargmann f) := by
   rw [sampleSum, ← ENNReal.tsum_mul_left]
   refine tsum_congr fun w ↦ ?_
-  have h : ‖∫ t, f t * conj (gaussianShift w t)‖ =
-      (2 : ℝ) ^ (-(1 / 4) : ℝ) * Real.exp (-(Real.pi * ‖(w : ℂ)‖ ^ 2 / 2)) *
-        ‖bargmann f w‖ := by
-    have hn : ‖Complex.exp (Real.pi * Complex.I * (w : ℂ).re * (w : ℂ).im)‖ = 1 := by
-      rw [show (Real.pi * Complex.I * (w : ℂ).re * (w : ℂ).im : ℂ) =
-        (Real.pi * (w : ℂ).re * (w : ℂ).im : ℝ) * Complex.I by push_cast; ring,
-        Complex.norm_exp_ofReal_mul_I]
-    rw [integral_mul_conj_gaussianShift, norm_mul, norm_mul, hn, mul_one,
-      Complex.norm_of_nonneg (by positivity)]
-  have hc : ((2 : ℝ) ^ (-(1 / 4) : ℝ)) ^ 2 = (√2)⁻¹ := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_neg zero_le_two, ← Real.rpow_mul_natCast zero_le_two]
-    norm_num
-  have he : Real.exp (-(Real.pi * ‖(w : ℂ)‖ ^ 2 / 2)) ^ 2 =
-      Real.exp (-(Real.pi * ‖(w : ℂ)‖ ^ 2)) := by
-    rw [sq, ← Real.exp_add]
-    ring_nf
-  rw [enorm_sq_div_fockKernel, ← ofReal_norm, ← ofReal_norm,
-    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity), h]
-  congr 1
-  rw [mul_pow, mul_pow, hc, he]
-  ring
+  rw [enorm_sq_div_fockKernel, enorm_bargmann_sq_mul, ← mul_assoc,
+    ← ENNReal.ofReal_mul (by positivity), inv_mul_cancel₀ (by positivity), ENNReal.ofReal_one,
+    one_mul]
 
 /-- The frame inequalities for `f` are the sampling inequalities for `B f`, with the constants
 multiplied by `2^{-1/2}`. -/

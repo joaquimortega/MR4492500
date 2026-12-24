@@ -9,7 +9,6 @@ public import MZFock.SamplingToMZ
 public import MZFock.Interpolation
 public import FockHypersurfaces.Interpolation
 public import FockHypersurfaces.Sampling
-public import FockHypersurfaces.Planar
 public import MZFock.DensityTransfer
 public import MZFock.Lattice
 
@@ -19,12 +18,18 @@ public import MZFock.Lattice
 The sufficient density conditions of Lyubarskii, Seip and Seip–Wallstén for sampling and
 interpolation in the Fock space, and the corollaries for square lattices.
 
+The statements are those of K. Gröchenig, J. Ortega-Cerdà, *Marcinkiewicz–Zygmund inequalities for
+polynomials in Fock space*, Math. Z. 302 (2022), 1409–1428.
+
 ## Implementation notes
 
 * The sampling and interpolation theorems are those of the hypersurfaces in `ℂ¹`, applied to the
   zero set of an entire function with simple zeros on the points (`MZFock.DensityTransfer`).
 * In the densities the open discs of the hypothesis are compared with the closed discs of the
   Beurling densities by a small change of the radius.
+* Fact (i) of Section 4 needs that `Λ` is relatively separated; see E-06 in `NOTEBOOK.md`.
+* Corollaries 4.1 and 6.1 take the points of a square lattice of density close to `1` in the discs
+  given by Theorems 4.1 and 6.1.
 -/
 
 public section
@@ -34,13 +39,16 @@ open scoped ENNReal NNReal ComplexConjugate Topology
 
 namespace MZFock
 
+/-- A disc contains finitely many points of a separated set. -/
+private theorem finite_inter_ball {Λ : Set ℂ} {δ : ℝ} (hδ : 0 < δ) (hΛ : IsSeparatedBy δ Λ)
+    (z : ℂ) (r : ℝ) : (Λ ∩ ball z r).Finite :=
+  (FH.IsSeparated.finite_inter ⟨hδ, hΛ⟩ (isCompact_closedBall z r)).subset
+    (inter_subset_inter_right _ ball_subset_closedBall)
+
 /-- The area of a closed disc. -/
 private theorem volume_closedBall_eq (z : ℂ) {r : ℝ} (hr : 0 ≤ r) :
     volume (closedBall z r) = ENNReal.ofReal (Real.pi * r ^ 2) := by
-  rw [Complex.volume_closedBall, ENNReal.ofReal_mul Real.pi_pos.le, ENNReal.ofReal_pow hr,
-    mul_comm]
-  congr 1
-  exact (ENNReal.ofReal_coe_nnreal (p := NNReal.pi)).symm
+  rw [Measure.addHaar_closedBall_eq_addHaar_ball, volume_complex_ball_eq_ofReal z hr]
 
 /-- The number of points of the square lattice in a closed disc. -/
 private theorem encard_lattice_bounds {a r : ℝ} (ha : 0 < a) (hr : 0 ≤ r) (z : ℂ) :
@@ -107,6 +115,16 @@ private theorem beurling_lattice {a : ℝ} (ha0 : 0 < a) :
     · filter_upwards [eventually_ge_atTop a] with r hr
       exact iSup_le fun z ↦ (hbounds r hr z).2
 
+/-- For every `d > 0` there is a square lattice with `D⁻ = D⁺ = d`. -/
+private theorem exists_lattice_beurling {d : ℝ} (hd : 0 < d) :
+    ∃ a : ℝ, 0 < a ∧ (a ^ 2)⁻¹ = d ∧ lowerBeurling (lattice a) = ENNReal.ofReal d ∧
+      upperBeurling (lattice a) = ENNReal.ofReal d := by
+  have ha : (0 : ℝ) < (√d)⁻¹ := inv_pos.2 (Real.sqrt_pos.2 hd)
+  have had : (((√d)⁻¹) ^ 2)⁻¹ = d := by rw [inv_pow, inv_inv, Real.sq_sqrt hd.le]
+  have h := beurling_lattice ha
+  rw [had] at h
+  exact ⟨_, ha, had, h⟩
+
 /-- A separated set with at least `(1 + c) πr²` points in every disc of one radius `r` is a sampling
 set. -/
 theorem isSamplingFock_of_le_encard {Λ : Set ℂ} {δ r c : ℝ} (hδ : 0 < δ) (hΛ : IsSeparatedBy δ Λ)
@@ -121,9 +139,7 @@ theorem isSamplingFock_of_le_encard {Λ : Set ℂ} {δ r c : ℝ} (hδ : 0 < δ)
         FH.leviMass (fun x ↦ Real.log ‖T x‖) z r v := by
     intro z
     refine ⟨EuclideanSpace.single 0 1, by simp, ?_⟩
-    have hfin : (Λ ∩ ball (z 0) r).Finite :=
-      (FH.IsSeparated.finite_inter ⟨hδ, hΛ⟩ (isCompact_closedBall (z 0) r)).subset
-        (inter_subset_inter_right _ ball_subset_closedBall)
+    have hfin := finite_inter_ball hδ hΛ (z 0) r
     have hcount := h (z 0)
     rw [← hfin.cast_ncard_eq, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast,
       ENNReal.ofReal_le_ofReal_iff (Nat.cast_nonneg _)] at hcount
@@ -174,9 +190,7 @@ theorem isInterpolatingFock_of_encard_le {Λ : Set ℂ} {δ r c : ℝ} (hδ : 0 
   have hdens : ∀ z v : FH.Cn 1, FH.leviMass (fun x ↦ Real.log ‖T x‖) z r v ≤
       ENNReal.ofReal (1 - c') * FH.leviMass gaussWeight z r v := by
     intro z v
-    have hfin : (Λ ∩ ball (z 0) r).Finite :=
-      (FH.IsSeparated.finite_inter ⟨hδ, hΛ⟩ (isCompact_closedBall (z 0) r)).subset
-        (inter_subset_inter_right _ ball_subset_closedBall)
+    have hfin := finite_inter_ball hδ hΛ (z 0) r
     have hcount : ((Λ ∩ ball (z 0) r).ncard : ℝ) ≤ (1 - c') * (Real.pi * r ^ 2) := by
       have h1 := (h (z 0)).trans (ENNReal.ofReal_le_ofReal (q := (1 - c') * (Real.pi * r ^ 2))
         (mul_le_mul_of_nonneg_right (sub_le_sub_left (min_le_left _ _) 1) (by positivity)))
@@ -233,19 +247,13 @@ theorem isInterpolatingFock_of_encard_le {Λ : Set ℂ} {δ r c : ℝ} (hδ : 0 
       exact hGF _ ((hzero _).2 (by simpa using hw))
     rw [h1, hfa]
 
-
 /-- Statement (i) of Section 4, sufficiency: a relatively separated set that contains a uniformly
 separated set `Λ'` with `D⁻(Λ') > 1` is a sampling set. -/
 theorem isSamplingFock_of_one_lt_lowerBeurling {Λ Λ' : Set ℂ} (hΛ : IsRelativelySeparated Λ)
     (hsub : Λ' ⊆ Λ) {δ : ℝ} (hδ : 0 < δ) (hsep : IsSeparatedBy δ Λ')
     (hD : 1 < lowerBeurling Λ') : IsSamplingFock Λ := by
-  obtain ⟨b, hb1, hbL⟩ := exists_between hD
-  have hbtop : b ≠ ⊤ := (hbL.trans_le le_top).ne
-  obtain ⟨β, hβ⟩ : ∃ β : ℝ, β = b.toReal := ⟨_, rfl⟩
-  have hβ1 : 1 < β := by
-    rw [hβ, ← ENNReal.toReal_one]
-    exact (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hbtop).2 hb1
-  have hbβ : b = ENNReal.ofReal β := by rw [hβ, ENNReal.ofReal_toReal hbtop]
+  obtain ⟨β, -, hβ1, hbL⟩ := ENNReal.lt_iff_exists_real_btwn.1 hD
+  rw [ENNReal.one_lt_ofReal] at hβ1
   obtain ⟨r, hr, hr0⟩ := ((eventually_lt_of_lt_liminf hbL).and (eventually_gt_atTop 0)).exists
   set c : ℝ := (β - 1) / 2 with hc
   have hc0 : 0 < c := by linarith
@@ -259,7 +267,7 @@ theorem isSamplingFock_of_one_lt_lowerBeurling {Λ Λ' : Set ℂ} (hΛ : IsRelat
     refine isSamplingFock_of_le_encard hδ hsep (hr0.trans hrr') hc0 fun z ↦ ?_
     have h1 := hr.trans_le (iInf_le _ z)
     rw [ENNReal.lt_div_iff_mul_lt (Or.inl (measure_closedBall_pos volume z hr0).ne')
-      (Or.inl measure_closedBall_lt_top.ne), volume_closedBall_eq z hr0.le, hbβ,
+      (Or.inl measure_closedBall_lt_top.ne), volume_closedBall_eq z hr0.le,
       ← ENNReal.ofReal_mul (by linarith), ← hsq] at h1
     refine h1.le.trans (ENat.toENNReal_le.2 (encard_le_encard ?_))
     exact inter_subset_inter_right _ (closedBall_subset_ball hrr')
@@ -270,14 +278,9 @@ theorem isSamplingFock_of_one_lt_lowerBeurling {Λ Λ' : Set ℂ} (hΛ : IsRelat
 /-- A uniformly separated set with `D⁺(Λ) < 1` is a set of interpolation. -/
 theorem isInterpolatingFock_of_upperBeurling_lt_one {Λ : Set ℂ} {δ : ℝ} (hδ : 0 < δ)
     (hsep : IsSeparatedBy δ Λ) (hD : upperBeurling Λ < 1) : IsInterpolatingFock Λ := by
-  obtain ⟨b, hbL, hb1⟩ := exists_between hD
-  have hbtop : b ≠ ⊤ := (hb1.trans ENNReal.one_lt_top).ne
-  obtain ⟨β, hβ⟩ : ∃ β : ℝ, β = b.toReal := ⟨_, rfl⟩
-  have hβ1 : β < 1 := by
-    rw [hβ, ← ENNReal.toReal_one]
-    exact (ENNReal.toReal_lt_toReal hbtop ENNReal.one_ne_top).2 hb1
-  have hβ0 : 0 < β := hβ ▸ ENNReal.toReal_pos (pos_of_gt hbL).ne' hbtop
-  have hbβ : b = ENNReal.ofReal β := by rw [hβ, ENNReal.ofReal_toReal hbtop]
+  obtain ⟨β, -, hbL, hβ1⟩ := ENNReal.lt_iff_exists_real_btwn.1 hD
+  rw [ENNReal.ofReal_lt_one] at hβ1
+  have hβ0 : 0 < β := ENNReal.ofReal_pos.1 (pos_of_gt hbL)
   obtain ⟨r, hr, hr0⟩ := ((eventually_lt_of_limsup_lt hbL).and (eventually_gt_atTop 0)).exists
   set c : ℝ := (1 - β) / 2 with hc
   have hc0 : 0 < c := by linarith
@@ -295,7 +298,7 @@ theorem isInterpolatingFock_of_upperBeurling_lt_one {Λ : Set ℂ} {δ : ℝ} (h
   have h1 := (le_iSup (fun z : ℂ ↦ ((Λ ∩ closedBall z r).encard : ℝ≥0∞) /
     volume (closedBall z r)) z).trans_lt hr
   rw [ENNReal.div_lt_iff (Or.inl (measure_closedBall_pos volume z hr0).ne')
-    (Or.inl measure_closedBall_lt_top.ne), volume_closedBall_eq z hr0.le, hbβ,
+    (Or.inl measure_closedBall_lt_top.ne), volume_closedBall_eq z hr0.le,
     ← ENNReal.ofReal_mul hβ0.le, ← hsq] at h1
   refine le_trans (ENat.toENNReal_le.2 (encard_le_encard ?_)) h1.le
   exact inter_subset_inter_right _ (ball_subset_closedBall.trans (closedBall_subset_closedBall
@@ -306,10 +309,8 @@ theorem isInterpolatingFock_of_upperBeurling_lt_one {Λ : Set ℂ} {δ : ℝ} (h
 theorem exists_isSeparatedBy_beurling_eq {d : ℝ} (hd : 0 < d) :
     ∃ (Λ : Set ℂ) (δ : ℝ), 0 < δ ∧ IsSeparatedBy δ Λ ∧ lowerBeurling Λ = ENNReal.ofReal d ∧
       upperBeurling Λ = ENNReal.ofReal d := by
-  have ha0 : (0 : ℝ) < (√d)⁻¹ := inv_pos.2 (Real.sqrt_pos.2 hd)
-  have h := beurling_lattice ha0
-  rw [inv_pow, inv_inv, Real.sq_sqrt hd.le] at h
-  exact ⟨lattice (√d)⁻¹, _, ha0, dist_le_of_mem_lattice ha0, h⟩
+  obtain ⟨a, ha, -, h⟩ := exists_lattice_beurling hd
+  exact ⟨lattice a, a, ha, dist_le_of_mem_lattice ha, h⟩
 
 /-- The upper sampling inequality fails for the whole plane, so that the statement (i) of Section 4
 needs that `Λ` is relatively separated. -/
@@ -378,14 +379,12 @@ theorem corollary4_1 {ε : ℝ} (hε : 0 < ε) :
   have he0 : 0 < e := lt_min hε one_pos
   set d : ℝ := 1 + e / 4 with hd
   have hd0 : 0 < d := by linarith
-  set a : ℝ := (√d)⁻¹ with ha
-  have ha0 : 0 < a := inv_pos.2 (Real.sqrt_pos.2 hd0)
-  have had : (a ^ 2)⁻¹ = d := by rw [ha, inv_pow, inv_inv, Real.sq_sqrt hd0.le]
+  obtain ⟨a, ha0, had, hlow, -⟩ := exists_lattice_beurling hd0
   have hsep : IsSeparatedBy a (lattice a) := dist_le_of_mem_lattice ha0
   have hsamp : IsSamplingFock (lattice a) := by
     refine isSamplingFock_of_one_lt_lowerBeurling
       ⟨1, a, fun _ ↦ lattice a, ha0, fun _ ↦ hsep, iUnion_const _⟩ subset_rfl ha0 hsep ?_
-    rw [(beurling_lattice ha0).1, had, ENNReal.one_lt_ofReal]
+    rw [hlow, ENNReal.one_lt_ofReal]
     linarith
   obtain ⟨τ₀, -, h4⟩ := theorem4_1 hsamp
   obtain ⟨A, B, hA, hB, n₀, hMZ⟩ := h4 τ₀ le_rfl
@@ -423,12 +422,10 @@ theorem corollary6_1 {ε : ℝ} (hε : 0 < ε) :
   have he1 : e ≤ 1 / 2 := min_le_right _ _
   set d : ℝ := 1 - e / 2 with hd
   have hd0 : 0 < d := by linarith
-  set a : ℝ := (√d)⁻¹ with ha
-  have ha0 : 0 < a := inv_pos.2 (Real.sqrt_pos.2 hd0)
-  have had : (a ^ 2)⁻¹ = d := by rw [ha, inv_pow, inv_inv, Real.sq_sqrt hd0.le]
+  obtain ⟨a, ha0, had, -, hup⟩ := exists_lattice_beurling hd0
   have hint : IsInterpolatingFock (lattice a) := by
     refine isInterpolatingFock_of_upperBeurling_lt_one ha0 (dist_le_of_mem_lattice ha0) ?_
-    rw [(beurling_lattice ha0).2, had, ENNReal.ofReal_lt_one]
+    rw [hup, ENNReal.ofReal_lt_one]
     linarith
   obtain ⟨τ₀, -, h6⟩ := theorem6_1 hint
   obtain ⟨A, B, hA, hB, n₀, hR⟩ := h6 τ₀ le_rfl

@@ -17,6 +17,9 @@ A separated set `Γ ⊆ ℂ` is the zero set of an entire function `σ` with sim
 `φ(x) = (π/2) ‖x‖²` the norms of the hypersurface theorems are the norm of the Fock space and the
 sampling sum over `Γ`.
 
+This is used for the density theorems of Section 4 of K. Gröchenig, J. Ortega-Cerdà,
+*Marcinkiewicz–Zygmund inequalities for polynomials in Fock space*, Math. Z. 302 (2022), 1409–1428.
+
 **Provenance.** `exists_entire_zeros` and `lintegral_area_one` are copied from the sibling project
 MR2217685, commit `6847d29`, file `FockHypersurfaces/Lines.lean` (Apache-2.0, same author).
 -/
@@ -31,7 +34,6 @@ namespace MZFock
 /-- A separated set is the zero set of an entire function with simple zeros (Weierstrass). -/
 theorem exists_entire_zeros {δ : ℝ} {Γ : Set ℂ} (hΓ : FH.IsSeparated δ Γ) :
     ∃ σ : ℂ → ℂ, Differentiable ℂ σ ∧ (∀ z, σ z = 0 ↔ z ∈ Γ) ∧ ∀ z ∈ Γ, deriv σ z ≠ 0 := by
-  classical
   let m : Function.locallyFinsuppWithin (univ : Set ℂ) ℕ :=
     { toFun := Γ.indicator fun _ ↦ (1 : ℕ)
       supportWithinDomain' := subset_univ _
@@ -88,6 +90,12 @@ theorem lintegral_area_one {σ : ℂ → ℂ} {Γ : Set ℂ} (h0 : ∀ z, σ z =
   rw [Measure.hausdorffMeasure_zero_singleton, mul_one]
   rfl
 
+/-- The area of a disc of the plane, `π r²`. -/
+theorem volume_complex_ball_eq_ofReal (z : ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    volume (ball z r) = ENNReal.ofReal (Real.pi * r ^ 2) := by
+  rw [Complex.volume_ball, ← ENNReal.ofReal_pow hr, ← NNReal.coe_real_pi,
+    ENNReal.ofReal_mul (NNReal.coe_nonneg _), ENNReal.ofReal_coe_nnreal, mul_comm]
+
 /-- The weight `(π/2) ‖x‖²` of the Fock space on `ℂ¹`. -/
 @[expose] noncomputable def gaussWeight (x : FH.Cn 1) : ℝ := Real.pi / 2 * ‖x‖ ^ 2
 
@@ -119,10 +127,7 @@ theorem leviMass_gaussWeight (z v : FH.Cn 1) {r : ℝ} (hr : 0 ≤ r) :
     simp [EuclideanSpace.dist_eq, Real.sqrt_sq dist_nonneg]
   have hvol : volume (ball z r) = ENNReal.ofReal (Real.pi * r ^ 2) := by
     rw [← FH.measurePreserving_cn_one.measure_preimage measurableSet_ball.nullMeasurableSet,
-      hpre, Complex.volume_ball, ENNReal.ofReal_mul Real.pi_pos.le, ENNReal.ofReal_pow hr,
-      mul_comm]
-    congr 1
-    exact (ENNReal.ofReal_coe_nnreal (p := NNReal.pi)).symm
+      hpre, volume_complex_ball_eq_ofReal _ hr]
   rw [FH.leviMass_eq_lintegral contDiff_gaussWeight h0]
   simp only [levi_gaussWeight]
   rw [setLIntegral_const, hvol, ← ENNReal.ofReal_mul (by positivity)]

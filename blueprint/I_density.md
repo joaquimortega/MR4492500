@@ -7,3 +7,7 @@ The paper quotes Lyubarskii, Seip, Seip–Wallstén. We use the theorems of MR22
 **`fact_i_printed_false`**: `Λ=ℂ`, `Λ'` a lattice with `d=2`; the upper inequality fails (D 5: a disc would have finitely many points).
 **Corollary 4.1.** `d=1+ε/4` (`ε≤1` first), `Λ` the lattice, sampling; Theorem 4.1, `τ=τ₀`. `#(Λ∩{π|z|²≤n+√nτ}) ≤ dπ(ρ_n+2a)²`, and `πρ_n²=n+√nτ`: `≤ (1+ε)(n+1)` for `n≥n₁`. For `n<n₁` take `Λ_n=∅`: the definition of the family is a condition for large `n`.
 **Corollary 6.1.** The same with `d=1-ε/2` (`ε<1`), Theorem 6.1, `#(Λ∩{π|z|²≤n-√nτ_n}) ≥ dπ(ρ_n-a)² ≥ (1-ε)(n+1)` for `n≥n₁`; for `n<n₁`, `Λ_n` any `n+1` points. If `ε≥1`, use `1/2`.
+
+## Implementation notes
+* `exists_entire_zeros` and `lintegral_area_one` are copied into `MZFock/DensityTransfer.lean` (namespace `MZFock`, not `FH`); `exists_hypersurface` collects the whole transfer.
+* In `isSamplingFock_of_one_lt_lowerBeurling` there is a `β>1` with `β πr² < #(Λ'∩B̄(z,r))`, and the radius is `r'=r√(β/(1+c))` with `c=(β-1)/2`; no parameter `t`. For `D⁺<1` the radius is `r√(β/(1-c))` with `c=(1-β)/2`.
