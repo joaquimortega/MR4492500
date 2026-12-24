@@ -1,0 +1,33 @@
+name = "MZFock"
+version = "0.1.0"
+defaultTargets = ["MZFock"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Common library of analysis tools; Mathlib and Tau Ceti come through it.
+[[require]]
+name = "AnalysisToolkit"
+git = "https://github.com/joaquimortega/AnalysisToolkit"
+rev = "v0.3.0"
+
+[[lean_lib]]
+name = "MZFock"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500
+
+# Vendored from MR2217685 and MR3459956 (see VENDORED.md): the density theorems for Fock spaces.
+[[lean_lib]]
+name = "FockHypersurfaces"
+globs = ["FockHypersurfaces.+"]
+
+# Self-contained statements file and its solution, checked by `lake comparator` (see comparator/).
+[[lean_lib]]
+name = "MZFockChallenge"
+
+[[lean_lib]]
+name = "MZFockSolution"
