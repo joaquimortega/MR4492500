@@ -19,6 +19,8 @@ public import MZFock.MZToSampling
 public import MZFock.Interpolation
 public import MZFock.InterpolationLimits
 public import MZFock.NoRieszBasis
+public import MZFock.DensityTransfer
+public import MZFock.Lattice
 public import MZFock.Density
 public import MZFock.Bargmann
 public import MZFock.GaborFrames
