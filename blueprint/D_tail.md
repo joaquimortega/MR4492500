@@ -7,3 +7,9 @@
 6. **Partition.** Induction on `N` as in the library (`isFiniteUnionSeparatedFor_of_encard_le`): a maximal `δ`-separated subset `Λ'` (`AnalysisToolkit.exists_subset_separated_cover`) covers `Λ` with discs of radius `δ`, so `Λ∖Λ'` has at most `N-1` points in each disc.
 7. **iff.** (⇒) 5 with `r=1`, `N=⌈Be^π⌉`, 6 with `δ=1`. (⇐) 4 (constant plus `1` to have `B>0`).
 8. **Counting.** The discs `B(λ,δ/2)`, `λ∈Λ∩B̄(z,r)`, are disjoint and lie in `B(z,r+δ/2)`: `N(δ/2)² ≤ (r+δ/2)²`. For `r<0` the disc is empty. Finite: 8 for each piece.
+
+## Implementation notes
+- 3: the constant is `256e^{πρ²}/(πρ⁴)` (the derivative estimate of AnalysisToolkit), not `16e^{πρ²}/(πρ⁴)`.
+- 5: `‖k(·,z)‖²=e^{π|z|²}` is the public lemma `fockSq_fockKernel`.
+- 6: the conversion of a count bounded in `ℝ≥0∞` into a natural number (also used in `Distribution` and `MZToSampling`) is `encard_le_natCeil_of_le_ofReal`.
+- 8: uses `AnalysisToolkit.encard_mul_le_measure`.

@@ -10,14 +10,23 @@ public import MZFock.Tail
 /-!
 # The distribution of the points of a Marcinkiewicz–Zygmund family (Lemma 5.1)
 
+Lemma 5.1 of Gröchenig and Ortega-Cerdà, *Marcinkiewicz–Zygmund inequalities for polynomials in
+Fock space*: if `Λ` satisfies the upper inequality of degree `n` with constant `B`, then
+
+* (i) outside the disc `π|z|² < n (1 - ε)` there are at most `B (n + 1) / (1 - ε)ⁿ` points;
+* (ii) every disc of radius `ρ` with centre in that disc has at most `4 B e^{πρ²}` points, hence the
+  points inside are a union of a bounded number of separated sets;
+* the transition region `π|z|² ≥ n - √n τ` has at most `C B √n e^{τ²/2}` points.
+
+The points are counted by testing the upper inequality with a polynomial: the monomial `eₙ` for the
+points far from `0`, the kernel `kₙ(·, z)` for the points near `z`.
+
 ## Implementation notes
 
-In Lemma 5.1 (ii) the bound `Γ(n + 1, π|z|²) / n! ≥ 3/4` comes from `one_sub_incGamma_le`. In the
-transition region the estimate `log (1 - u) + u ≥ -u²/2 - 2u³` replaces the one with `u³`; the
+In Lemma 5.1 (ii) the bound `Γ(n + 1, π|z|²) / n! ≥ 3/4` comes from `one_sub_incGamma_le`, since
+Proposition 3.1 (v), used in the paper, does not reach the constant (see E-07 in `NOTEBOOK.md`). In
+the transition region the estimate `log (1 - u) + u ≥ -u²/2 - 2u³` replaces the one with `u³`; the
 constant is still `C = 2e`.
-
-NOTEBOOK: in the proof of Lemma 5.1 (ii) the paper uses Proposition 3.1 (v), which only gives
-`Γ(n + 1, π|z|²) / n! > 1/2` and does not reach the constant of the lemma.
 -/
 
 public section
@@ -54,7 +63,6 @@ private lemma exists_polynomial_monomialFock (n : ℕ) :
     ∃ p : ℂ[X], p.natDegree ≤ n ∧
       (∀ z, ‖p.eval z‖ ^ 2 = (Real.pi * ‖z‖ ^ 2) ^ n / n.factorial) ∧
         fockSq (fun z ↦ p.eval z) = 1 := by
-  have := Real.pi_pos
   have h0 : (0 : ℝ) ≤ Real.pi ^ n / n.factorial := by positivity
   set c : ℂ := ((√(Real.pi ^ n / n.factorial) : ℝ) : ℂ) with hc
   have hnc : ‖c‖ ^ 2 = Real.pi ^ n / n.factorial := by
@@ -254,10 +262,8 @@ theorem lemma5_1_union {ε : ℝ} (hε : 0 < ε) (B : ℝ) {δ : ℝ} (hδ : 0 <
   obtain ⟨n₀, h⟩ := lemma5_1_ii hε δ
   refine ⟨⌈4 * B * Real.exp (Real.pi * δ ^ 2)⌉₊, n₀, fun n hn Λ hup ↦ ?_⟩
   refine exists_partition_of_encard_le hδ fun w hw ↦ ?_
-  have h1 := (h n hn B Λ hup w hw.2).trans
-    ((ENNReal.ofReal_le_ofReal (Nat.le_ceil _)).trans_eq (ENNReal.ofReal_natCast _))
-  refine (encard_le_encard (inter_subset_inter inter_subset_left ball_subset_closedBall)).trans ?_
-  exact ENat.toENNReal_le.1 (h1.trans_eq (ENat.toENNReal_coe _).symm)
+  exact (encard_le_encard (inter_subset_inter inter_subset_left ball_subset_closedBall)).trans
+    (encard_le_natCeil_of_le_ofReal (h n hn B Λ hup w hw.2))
 
 /-- `rₙ(x) = (xⁿ / n!) / ∑_{k ≤ n} xᵏ / k!` increases: if `x₀ ≤ x`, then
 `x₀ⁿ e^{-x₀} / n! ≤ (xⁿ / n!) / kₙ(z, z)`, `x = π|z|²`. -/
@@ -304,9 +310,10 @@ private lemma exp_div_le_pow_mul_exp {n : ℕ} (hn : 1 ≤ n) {τ : ℝ} (hτ : 
   have hx₀ : (n : ℝ) - √n * τ = n * (1 - u) := by
     linear_combination (√n) * hus - u * hs2
   have hlog : -(u ^ 2 / 2) - 2 * u ^ 3 ≤ Real.log (1 - u) + u := by
-    have h := Real.abs_log_sub_add_sum_range_le (x := u)
-      (by rw [abs_of_nonneg hu0]; linarith) 2
-    norm_num [Finset.sum_range_succ, abs_of_nonneg hu0] at h
+    have h : |u + u ^ 2 / 2 + Real.log (1 - u)| ≤ u ^ 3 / (1 - u) := by
+      have h := Real.abs_log_sub_add_sum_range_le (x := u)
+        (by rw [abs_of_nonneg hu0]; linarith) 2
+      simpa [Finset.sum_range_succ, abs_of_nonneg hu0, one_add_one_eq_two] using h
     have h3 : u ^ 3 / (1 - u) ≤ 2 * u ^ 3 := by
       rw [div_le_iff₀ (by linarith)]
       nlinarith [pow_nonneg hu0 3]

@@ -9,6 +9,14 @@ public import MZFock.Tail
 
 /-!
 # Sampling implies Marcinkiewicz–Zygmund inequalities (Section 4)
+
+Theorem 4.1 (Theorem 1.1 (i)) of Gröchenig and Ortega-Cerdà, *Marcinkiewicz–Zygmund inequalities
+for polynomials in Fock space*: if `Λ` is a sampling set, then for `τ` large the sets
+`Λ ∩ B_{ρₙ}`, `πρₙ² = n + √n τ`, form a Marcinkiewicz–Zygmund family.
+
+For the lower inequality the sum over the points outside the disc is small by (13) and Lemma 2.2,
+and `kₙ(λ, λ) ≤ k(λ, λ)`. For the upper one `kₙ(λ, λ) ≥ (erfc(τ/√2)/4) k(λ, λ)` on the disc, by
+Proposition 3.1 (ii). Also: a lower inequality of degree `n` needs at least `n + 1` points.
 -/
 
 public section
@@ -91,6 +99,42 @@ private lemma upperMZ_inter_fockDisc {Λ : Set ℂ} {B τ : ℝ} {n : ℕ}
   exact mul_le_mul_right
     ((sampleSum_mono inter_subset_left).trans (hB _ (memFock_eval p))) _
 
+/-- The sum over the points outside the disc `π|z|² ≤ n + √n τ` is at most `ε ‖p‖²`, if `Λ` is a
+union of `K` sets with separation `δ` and the mass of `p` outside a smaller disc is small. -/
+private lemma sampleSum_sdiff_fockDisc_le {Λ : Set ℂ} {δ τ τ₁ ε : ℝ} {K n : ℕ}
+    {P : Fin K → Set ℂ} (hδ : 0 < δ) (hP : ∀ i, IsSeparatedBy δ (P i)) (hU : ⋃ i, P i = Λ)
+    (hτ1 : 0 ≤ τ₁) (hτ : τ₁ + 3 * √Real.pi * (δ / 2) ≤ τ) (hτn : τ ≤ √n)
+    (hnρ : Real.pi * (δ / 2) ^ 2 ≤ n)
+    (hQ : ∀ τ' ≥ τ₁, tailConst (δ / 2) * K *
+      (incGamma n (n + √n * τ') / n.factorial) ≤ ε)
+    {p : ℂ[X]} (hp : p.natDegree ≤ n) :
+    sampleSum fockKernel (Λ \ fockDisc (n + √n * τ)) (fun z ↦ p.eval z) ≤
+      ENNReal.ofReal ε * fockSq fun z ↦ p.eval z := by
+  have hρ : 0 ≤ δ / 2 := (half_pos hδ).le
+  have h3ρ : 0 ≤ 3 * √Real.pi * (δ / 2) := by positivity
+  have hτ0 : 0 ≤ τ := by linarith
+  have hx : (0 : ℝ) ≤ n + √n * τ := by positivity
+  have hc : 0 ≤ tailConst (δ / 2) * K := by
+    rw [tailConst]
+    positivity
+  have h13 := sampleSum_le_of_iUnion (Λ := Λ \ fockDisc (n + √n * τ))
+    (memFock_eval p).differentiable hδ hP (sdiff_subset.trans hU.ge)
+    (R := √((n + √n * τ) / Real.pi)) fun w hw ↦ by
+      have hw' : ¬ w ∈ closedBall (0 : ℂ) √((n + √n * τ) / Real.pi) := by
+        rw [← fockDisc_eq_closedBall hx]
+        exact hw.2
+      simpa using hw'
+  obtain ⟨τ', hτ'⟩ : ∃ t, t = τ - 3 * √Real.pi * (δ / 2) := ⟨_, rfl⟩
+  have hτ'1 : τ₁ ≤ τ' := by linarith
+  have hτ'0 : 0 ≤ τ' := by linarith
+  have hx' : (0 : ℝ) ≤ n + √n * τ' := by positivity
+  have hsub : {z : ℂ | √((n + √n * τ) / Real.pi) - δ / 2 < ‖z‖} ⊆ (fockDisc (n + √n * τ'))ᶜ :=
+    fun z hz ↦ not_le.2 (hτ' ▸ lt_pi_mul_norm_sq_of_sub_lt hτ0 hτn hρ hnρ hz)
+  refine h13.trans ?_
+  refine (mul_le_mul_right ((lintegral_mono_set hsub).trans (lemma2_2 hp hx')) _).trans ?_
+  rw [← mul_assoc, ← ENNReal.ofReal_mul hc]
+  exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (hQ τ' hτ'1)) _
+
 /-- **Theorem 4.1**, with the constants: if `Λ` is a sampling set with bounds `A`, `B`, the lower
 bound for the sets `Λ ∩ B_{ρₙ}`, `πρₙ² = n + √n τ`, is as close to `A` as we want for `τ` large, and
 the upper bound is `4 B / erfc(τ/√2)`. -/
@@ -104,20 +148,18 @@ theorem theorem4_1_bounds {Λ : Set ℂ} {A B : ℝ} (hA : 0 < A)
   have hrs : IsRelativelySeparated Λ :=
     exists_upper_iff_isRelativelySeparated.1 ⟨B, hB, fun f hf ↦ (hΛ f hf).2⟩
   obtain ⟨K, δ, P, hδ, hP, hU⟩ := id hrs
-  set ρ := δ / 2
-  have hρ : 0 < ρ := half_pos hδ
-  set c := tailConst ρ * K with hcdef
+  set c := tailConst (δ / 2) * K with hcdef
   have hc : 0 ≤ c := by
     rw [hcdef, tailConst]
     positivity
   set ε := η * A / (c + 1) with hεdef
   have hε : 0 < ε := by positivity
   obtain ⟨τ₁, hτ₁, n₁, h31⟩ := proposition3_1_i hε
-  have h3ρ : 0 ≤ 3 * √Real.pi * ρ := by positivity
-  refine ⟨τ₁ + 3 * √Real.pi * ρ, by linarith, fun τ hτ ↦ ?_⟩
+  have h3ρ : 0 ≤ 3 * √Real.pi * (δ / 2) := by positivity
+  refine ⟨τ₁ + 3 * √Real.pi * (δ / 2), by linarith, fun τ hτ ↦ ?_⟩
   have hτ0 : 0 ≤ τ := by linarith
   obtain ⟨n₂, h32⟩ := proposition3_1_ii τ
-  refine ⟨max (max n₁ n₂) (max ⌈τ ^ 2⌉₊ ⌈Real.pi * ρ ^ 2⌉₊), fun n hn ↦ ?_⟩
+  refine ⟨max (max n₁ n₂) (max ⌈τ ^ 2⌉₊ ⌈Real.pi * (δ / 2) ^ 2⌉₊), fun n hn ↦ ?_⟩
   simp only [ge_iff_le, max_le_iff, Nat.ceil_le] at hn
   obtain ⟨⟨hn1, hn2⟩, hnτ, hnρ⟩ := hn
   have hτn : τ ≤ √n := by
@@ -131,23 +173,8 @@ theorem theorem4_1_bounds {Λ : Set ℂ} {A B : ℝ} (hA : 0 < A)
   set D := fockDisc (n + √n * τ)
   have hf : MemFock f := memFock_eval p
   have hout : sampleSum fockKernel (Λ \ D) f ≤ ENNReal.ofReal (η * A) * fockSq f := by
-    have h13 := sampleSum_le_of_iUnion (Λ := Λ \ D) hf.differentiable hδ hP
-      (sdiff_subset.trans hU.ge) (R := √((n + √n * τ) / Real.pi)) fun w hw ↦ by
-        have hw' : ¬ w ∈ closedBall (0 : ℂ) √((n + √n * τ) / Real.pi) := by
-          rw [← fockDisc_eq_closedBall hx]
-          exact hw.2
-        simpa using hw'
-    set τ' := τ - 3 * √Real.pi * ρ
-    have hτ'1 : τ₁ ≤ τ' := by linarith
-    have hτ'0 : 0 ≤ τ' := by linarith
-    have hx' : (0 : ℝ) ≤ n + √n * τ' := by positivity
-    have hsub : {z : ℂ | √((n + √n * τ) / Real.pi) - ρ < ‖z‖} ⊆ (fockDisc (n + √n * τ'))ᶜ :=
-      fun z hz ↦ not_le.2 (lt_pi_mul_norm_sq_of_sub_lt hτ0 hτn hρ.le hnρ hz)
-    refine h13.trans ?_
-    refine (mul_le_mul_right ((lintegral_mono_set hsub).trans (lemma2_2 hp hx')) _).trans ?_
-    rw [← mul_assoc, ← ENNReal.ofReal_mul hc]
-    refine mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _
-    refine (mul_le_mul_of_nonneg_left (h31 n hn1 τ' hτ'1).le hc).trans ?_
+    refine sampleSum_sdiff_fockDisc_le hδ hP hU hτ₁.le hτ hτn hnρ (fun τ' hτ' ↦ ?_) hp
+    refine (mul_le_mul_of_nonneg_left (h31 n hn1 τ' hτ').le hc).trans ?_
     rw [hεdef, ← mul_div_assoc, div_le_iff₀ (by positivity)]
     have : 0 ≤ η * A := by positivity
     nlinarith
@@ -210,7 +237,6 @@ theorem succ_le_encard_of_lowerMZ {A : ℝ} (hA : 0 < A) {n : ℕ} {Λ : Set ℂ
     have h1 : p.coeff s.card = 1 := by
       rw [← hdeg]
       exact hmonic.coeff_natDegree
-    have := Real.pi_pos
     rw [h1, norm_one]
     positivity
   have hfinal := h p (hdeg.trans_le hcard)

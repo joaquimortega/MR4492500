@@ -12,8 +12,14 @@ import AnalysisToolkit.Sequences.Separated
 /-!
 # Tail estimates and separation (Section 4)
 
-The inequalities (12) and (13), and the relation between the upper sampling inequality, the number
+The inequalities (12) and (13) of Gröchenig and Ortega-Cerdà, *Marcinkiewicz–Zygmund inequalities
+for polynomials in Fock space*, and the relation between the upper sampling inequality, the number
 of points in discs, and finite unions of separated sets.
+
+(12) is the mean value inequality on discs applied to `ζ ↦ f(w + ζ) e^{-π w̄ ζ}`; (13) follows from
+(12) on disjoint discs. The upper sampling inequality, tested on the kernels `k(·, z)`, bounds the
+number of points in the discs, and a set with boundedly many points in the discs of one radius is a
+finite union of separated sets.
 
 ## Implementation notes
 
@@ -21,8 +27,7 @@ The mean value inequality on discs and the estimate of the derivative are the on
 AnalysisToolkit; the latter gives the constant `256 e^{πρ²} / (πρ⁴)` in
 `enorm_deriv_sq_mul_exp_le` (the statement only asserts the existence of a constant).
 
-NOTEBOOK: in (13) the constant has to be `c_{δ/2}`: with `c_δ`, as in the paper, the discs used in
-the proof overlap.
+In (13) the constant is `c_{δ/2}` and not `c_δ` (see E-05 in `NOTEBOOK.md`).
 -/
 
 @[expose] public section
@@ -186,27 +191,33 @@ theorem sampleSum_le_fockSq_of_iUnion (hf : Differentiable ℂ f) {δ : ℝ} (h�
     (mul_le_mul_right (setLIntegral_le_lintegral _ _) _)
   linarith [norm_nonneg w]
 
+/-- The kernel `k(·, z)` has `‖k(·, z)‖² = e^{π|z|²}`. -/
+theorem fockSq_fockKernel (z : ℂ) :
+    fockSq (fun u ↦ fockKernel u z) = ENNReal.ofReal (Real.exp (Real.pi * ‖z‖ ^ 2)) := by
+  have hg : (fun u ↦ fockKernel u z) = ofL2 (kernelVec z) :=
+    funext fun u ↦ (inner_kernelVec u z).symm
+  have h1 : ‖kernelVec z‖ ^ 2 = ‖fockKernel z z‖ := by
+    rw [← inner_kernelVec, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
+      abs_of_nonneg (norm_nonneg _)]
+  rw [hg, fockSq_ofL2, h1, fockKernel_self, Complex.norm_real,
+    Real.norm_of_nonneg (Real.exp_pos _).le]
+
 /-- The upper sampling inequality bounds the number of points in the discs. -/
 theorem encard_inter_closedBall_le {B : ℝ}
     (h : ∀ f : ℂ → ℂ, MemFock f → sampleSum fockKernel Λ f ≤ ENNReal.ofReal B * fockSq f)
     (z : ℂ) (r : ℝ) :
     ((Λ ∩ closedBall z r).encard : ℝ≥0∞) ≤ ENNReal.ofReal (B * Real.exp (Real.pi * r ^ 2)) := by
-  set g : ℂ → ℂ := fun u ↦ fockKernel u z
-  have hg : g = ofL2 (kernelVec z) := funext fun u ↦ (inner_kernelVec u z).symm
-  have hmem : MemFock g := memFock_iff_exists_ofL2.2 ⟨_, hg⟩
-  have hnorm : fockSq g = ENNReal.ofReal (Real.exp (Real.pi * ‖z‖ ^ 2)) := by
-    have h1 : ‖kernelVec z‖ ^ 2 = ‖fockKernel z z‖ := by
-      rw [← inner_kernelVec, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
-        abs_of_nonneg (norm_nonneg _)]
-    rw [hg, fockSq_ofL2, h1, fockKernel_self, Complex.norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le]
+  set g : ℂ → ℂ := fun u ↦ fockKernel u z with hg
+  have hnorm : fockSq g = ENNReal.ofReal (Real.exp (Real.pi * ‖z‖ ^ 2)) := fockSq_fockKernel z
+  have hmem : MemFock g :=
+    memFock_iff_exists_ofL2.2 ⟨_, funext fun u ↦ (inner_kernelVec u z).symm⟩
   set c := ENNReal.ofReal (Real.exp (Real.pi * ‖z‖ ^ 2 - Real.pi * r ^ 2)) with hc
   have hpt : ∀ a ∈ Λ ∩ closedBall z r, c ≤ ‖g a‖ₑ ^ 2 / ‖fockKernel a a‖ₑ := by
     intro a ha
     have har : ‖a - z‖ ≤ r := by simpa [dist_eq_norm] using ha.2
     have hid : ‖g a‖ ^ 2 * Real.exp (-(Real.pi * ‖a‖ ^ 2)) =
         Real.exp (Real.pi * ‖z‖ ^ 2 - Real.pi * ‖a - z‖ ^ 2) := by
-      simp only [g, fockKernel]
+      simp only [hg, fockKernel]
       rw [Complex.norm_exp, ← Real.exp_natCast_mul, ← Real.exp_add]
       congr 1
       simp only [Complex.sq_norm, Complex.normSq_apply, Complex.mul_re, Complex.mul_im,
@@ -226,13 +237,20 @@ theorem encard_inter_closedBall_le {B : ℝ}
   exact (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
     ENNReal.ofReal_ne_top).1 h1
 
+/-- A cardinality bounded in `ℝ≥0∞` by a real number `x` is at most `⌈x⌉₊`. -/
+theorem encard_le_natCeil_of_le_ofReal {α : Type*} {S : Set α} {x : ℝ}
+    (h : (S.encard : ℝ≥0∞) ≤ ENNReal.ofReal x) : S.encard ≤ ⌈x⌉₊ := by
+  refine ENat.toENNReal_le.1 (h.trans ?_)
+  rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+  exact ENNReal.ofReal_le_ofReal (Nat.le_ceil _)
+
 /-- A set with at most `N` points in the discs of radius `δ` centred at its points is a union of `N`
 sets with separation `δ`. -/
 theorem exists_partition_of_encard_le {δ : ℝ} (hδ : 0 < δ) {N : ℕ}
     (h : ∀ w ∈ Λ, (Λ ∩ ball w δ).encard ≤ N) :
     ∃ P : Fin N → Set ℂ, (∀ i, IsSeparatedBy δ (P i)) ∧ ⋃ i, P i = Λ := by
-  -- Induction as in `AnalysisToolkit.isFiniteUnionSeparatedFor_of_encard_le` (v0.3.0), which
-  -- does not keep the number of pieces nor the separation constant.
+  -- Induction adapted from `AnalysisToolkit.isFiniteUnionSeparatedFor_of_encard_le` (v0.3.0),
+  -- whose conclusion does not keep the number of pieces nor the separation constant.
   induction N generalizing Λ with
   | zero =>
     have h0 : Λ = ∅ := by
@@ -272,10 +290,8 @@ theorem exists_upper_iff_isRelativelySeparated :
   · rintro ⟨B, -, h⟩
     have hN : ∀ w ∈ Λ, (Λ ∩ ball w 1).encard ≤ ⌈B * Real.exp (Real.pi * 1 ^ 2)⌉₊ := by
       intro w _
-      refine (encard_le_encard (inter_subset_inter_right _ ball_subset_closedBall)).trans ?_
-      refine ENat.toENNReal_le.1 ((encard_inter_closedBall_le h w 1).trans ?_)
-      rw [ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
-      exact ENNReal.ofReal_le_ofReal (Nat.le_ceil _)
+      exact (encard_le_encard (inter_subset_inter_right _ ball_subset_closedBall)).trans
+        (encard_le_natCeil_of_le_ofReal (encard_inter_closedBall_le h w 1))
     obtain ⟨P, hP, hU⟩ := exists_partition_of_encard_le one_pos hN
     exact ⟨_, 1, P, one_pos, hP, hU⟩
   · rintro ⟨K, δ, P, hδ, hP, hU⟩
@@ -294,16 +310,15 @@ theorem IsSeparatedBy.encard_inter_closedBall_le {δ : ℝ} (hδ : 0 < δ) (hΛ 
   rcases lt_or_ge r 0 with hr | hr
   · simp [closedBall_eq_empty.2 hr]
   set S := Λ ∩ closedBall z r
-  have h1 := tsum_lintegral_ball_eq (Λ := S) hδ (fun a ha b hb ↦ hΛ a ha.1 b hb.1) 1
-  simp only [Pi.one_apply, setLIntegral_one, Complex.volume_ball] at h1
-  rw [ENNReal.tsum_set_const] at h1
-  have h2 : volume (⋃ w ∈ S, ball w (δ / 2)) ≤ volume (ball z (r + δ / 2)) :=
-    measure_mono (iUnion₂_subset fun w hw ↦ ball_subset_ball' (by
-      have := mem_closedBall.1 hw.2
-      linarith))
-  rw [← h1, Complex.volume_ball, ← mul_assoc] at h2
-  have h3 := (ENNReal.mul_le_mul_iff_left (ENNReal.coe_ne_zero.2 NNReal.pi_ne_zero)
-    ENNReal.coe_ne_top).1 h2
+  have hd : S.PairwiseDisjoint fun w ↦ ball w (δ / 2) := fun a ha b hb hab ↦
+    ball_disjoint_ball (by linarith [hΛ a ha.1 b hb.1 hab])
+  have h3 := AnalysisToolkit.encard_mul_le_measure volume hd (fun _ _ ↦ measurableSet_ball)
+    (T := ball z (r + δ / 2)) (c := ENNReal.ofReal (δ / 2) ^ 2 * NNReal.pi)
+    (fun w hw ↦ ball_subset_ball' (by linarith [mem_closedBall.1 hw.2]))
+    (fun w _ ↦ (Complex.volume_ball w _).ge)
+  rw [Complex.volume_ball, ← mul_assoc] at h3
+  replace h3 := (ENNReal.mul_le_mul_iff_left (ENNReal.coe_ne_zero.2 NNReal.pi_ne_zero)
+    ENNReal.coe_ne_top).1 h3
   have h4 : ENNReal.ofReal (r + δ / 2) ^ 2 =
       ENNReal.ofReal (δ / 2) ^ 2 * ENNReal.ofReal ((2 * r / δ + 1) ^ 2) := by
     rw [← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_pow (by positivity),

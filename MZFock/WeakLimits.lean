@@ -5,25 +5,28 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import MZFock.Tail
+public import MZFock.Defs
 
 /-!
 # Weak limits of sequences of sets (Section 5)
 
-The convergence of the sampling sums under weak convergence, (15), and the existence of weak limits.
+The convergence of the sampling sums under weak convergence, (15) of Gröchenig and Ortega-Cerdà,
+*Marcinkiewicz–Zygmund inequalities for polynomials in Fock space*, and the existence of weak
+limits.
 The convergence (15) is not true as it is printed (`eq15_boundary_false`,
 `eq15_multiplicity_false`); it is replaced by an inequality for the lower limit in open sets
 (`WeaklyConverges.le_liminf`) and one for the upper limit in compact sets
 (`WeaklyConverges.limsup_le`), which give the convergence for uniformly separated sets
-(`WeaklyConverges.tendsto_sampleSum`).
+(`WeaklyConverges.tendsto_sampleSum`). Weakly convergent subsequences exist
+(`exists_subseq_weaklyConverges`): take a subsequence for which every set of a countable basis is
+met by almost all or by almost none of the sets.
 
 ## Implementation notes
 
 The proofs of the results on weak limits, except `exists_subseq_weaklyConverges`, are copied from
 `MR4289270/MZPolynomials/WeakLimits.lean` and adapted from the unit disc to `ℂ`.
 
-NOTEBOOK: (15) of the paper is false as printed, both for limit points on the boundary of the disc
-and for unions of separated sets.
+For the two ways in which (15) fails, see E-08 in `NOTEBOOK.md`.
 -/
 
 public section
@@ -506,6 +509,39 @@ theorem eq15_boundary_false :
   refine mul_ne_zero (Nat.cast_ne_zero.2 (Nat.one_le_iff_ne_zero.1 (hm 1))) ?_ this
   exact ENNReal.div_ne_zero.2 ⟨one_ne_zero, eNorm_ne_top⟩
 
+/-- If the sets are `{0}` for even `n` and contain `0` and a second point `x n → 0` for odd `n`,
+then the sampling sums of the constant `1` over the discs of radius `2` do not converge. -/
+private lemma not_tendsto_sampleSum_alternating {x : ℕ → ℂ} (htend : Tendsto x atTop (𝓝 0))
+    (hx0 : ∀ n, (0 : ℂ) ≠ x n) {Λ : ℕ → Set ℂ} (hsub : ∀ n, Λ n ⊆ closedBall 0 2)
+    (heven : ∀ k, Λ (2 * k) = {0}) (hodd : ∀ k, Λ (2 * k + 1) = {0, x (2 * k + 1)}) (l : ℝ≥0∞) :
+    ¬ Tendsto (fun n ↦ sampleSum fockKernel (Λ n ∩ closedBall 0 2) fun _ ↦ 1) atTop (𝓝 l) := by
+  intro hcon
+  set F : ℂ → ℝ≥0∞ := fun z ↦ ‖(1 : ℂ)‖ₑ ^ 2 / ‖fockKernel z z‖ₑ with hF
+  have hFc : Continuous F := continuous_enorm_sq_div_fockKernel continuous_const
+  have hF0 : F 0 = 1 := by simp [hF, fockKernel]
+  have hseven : ∀ k, sampleSum fockKernel (Λ (2 * k) ∩ closedBall 0 2) (fun _ ↦ 1) = 1 := by
+    intro k
+    rw [inter_eq_left.2 (hsub _), heven]
+    exact (tsum_singleton (0 : ℂ) F).trans hF0
+  have hsodd : ∀ k, sampleSum fockKernel (Λ (2 * k + 1) ∩ closedBall 0 2) (fun _ ↦ 1) =
+      1 + F (x (2 * k + 1)) := by
+    intro k
+    have h : Λ (2 * k + 1) = (({0, x (2 * k + 1)} : Finset ℂ) : Set ℂ) := by
+      rw [Finset.coe_pair, hodd]
+    rw [inter_eq_left.2 (hsub _), h]
+    refine (Finset.tsum_subtype ({0, x (2 * k + 1)} : Finset ℂ) F).trans ?_
+    rw [Finset.sum_pair (hx0 _), hF0]
+  have h1 := hcon.comp (tendsto_id.const_mul_atTop' two_pos)
+  have h2 := hcon.comp ((tendsto_add_atTop_nat 1).comp (tendsto_id.const_mul_atTop' two_pos))
+  simp only [Function.comp_def, id_eq, hseven] at h1
+  simp only [Function.comp_def, id_eq, hsodd] at h2
+  have h3 : Tendsto (fun k ↦ 1 + F (x (2 * k + 1))) atTop (𝓝 (1 + 1)) := by
+    refine tendsto_const_nhds.add (hF0 ▸ (hFc.tendsto 0).comp (htend.comp ?_))
+    exact (tendsto_add_atTop_nat 1).comp (tendsto_id.const_mul_atTop' two_pos)
+  have h4 := tendsto_nhds_unique h2 h3
+  rw [tendsto_nhds_unique h1 tendsto_const_nhds] at h4
+  norm_num at h4
+
 /-- The convergence (15) as printed is false for unions of two uniformly separated sets, for any
 multiplicities, also if the limit has no point in the boundary of the disc: the number of points of
 `Λₙ` which converge to a point of the limit can change with `n`. -/
@@ -557,35 +593,8 @@ theorem eq15_multiplicity_false :
     · rwa [ha, dist_self]
     · rcases ha with rfl | rfl
       exacts [by rwa [dist_self], hn]
-  set F : ℂ → ℝ≥0∞ := fun z ↦ ‖(1 : ℂ)‖ₑ ^ 2 / ‖fockKernel z z‖ₑ with hF
-  have hFc : Continuous F := continuous_enorm_sq_div_fockKernel continuous_const
-  have hF0 : F 0 = 1 := by simp [hF, fockKernel]
-  have heven : ∀ k, sampleSum fockKernel (Λ (2 * k) ∩ closedBall 0 2) (fun _ ↦ 1) = 1 := by
-    intro k
-    have : Λ (2 * k) = {0} := ite_eq_left (even_two_mul k)
-    rw [inter_eq_left.2 (hsub _), this]
-    exact (tsum_singleton (0 : ℂ) F).trans hF0
-  have hodd : ∀ k, sampleSum fockKernel (Λ (2 * k + 1) ∩ closedBall 0 2) (fun _ ↦ 1) =
-      1 + F (x (2 * k + 1)) := by
-    intro k
-    have : Λ (2 * k + 1) = (({0, x (2 * k + 1)} : Finset ℂ) : Set ℂ) := by
-      rw [Finset.coe_pair]
-      exact ite_eq_right (Nat.not_even_two_mul_add_one k)
-    rw [inter_eq_left.2 (hsub _), this]
-    refine (Finset.tsum_subtype ({0, x (2 * k + 1)} : Finset ℂ) F).trans ?_
-    rw [Finset.sum_pair (hx0 _), hF0]
-  have hL : ({0} ∩ closedBall 0 2 : Set ℂ) = {0} := by simp
-  rw [hL, tsum_singleton (0 : ℂ) fun w ↦ (m w : ℝ≥0∞) * (1 / ‖fockKernel w w‖ₑ)] at hcon
-  have h1 := hcon.comp (tendsto_id.const_mul_atTop' two_pos)
-  have h2 := hcon.comp ((tendsto_add_atTop_nat 1).comp (tendsto_id.const_mul_atTop' two_pos))
-  simp only [Function.comp_def, id_eq, heven] at h1
-  simp only [Function.comp_def, id_eq, hodd] at h2
-  have h3 : Tendsto (fun k ↦ 1 + F (x (2 * k + 1))) atTop (𝓝 (1 + 1)) := by
-    refine tendsto_const_nhds.add (hF0 ▸ (hFc.tendsto 0).comp (htend.comp ?_))
-    exact (tendsto_add_atTop_nat 1).comp (tendsto_id.const_mul_atTop' two_pos)
-  have h4 := tendsto_nhds_unique h2 h3
-  have e1 := tendsto_nhds_unique h1 tendsto_const_nhds
-  rw [e1] at h4
-  norm_num at h4
+  exact not_tendsto_sampleSum_alternating htend hx0 hsub
+    (fun k ↦ ite_eq_left (even_two_mul k))
+    (fun k ↦ ite_eq_right (Nat.not_even_two_mul_add_one k)) _ hcon
 
 end MZFock

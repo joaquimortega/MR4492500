@@ -10,3 +10,8 @@
 **(ii).** We may take `ε ≤ 1` (the discs decrease with `ε`). Test with `p=k_n(·,z)`, `‖p‖²=K_n(z)` (`exists_polynomial_fockKernelN`); `|k_n(λ,z)|=|k_n(z,λ)|`. For `ρ<0` the disc is empty. Lemma 2.1: `|k_n(λ,z)|²/(K_n(z)K_n(λ))=e^{-π|λ-z|²}|Q_n(πz λ̄)|²/(Q_n(π|z|²)Q_n(π|λ|²))`. `Q_n ≤ 1` on `[0,∞)`. For `n` large (depending on `ε`, `ρ`): `Q_n(π|z|²) ≥ 1-e^{-nε²/2} ≥ 3/4` (3.1 (iii); with (v), as in the paper, `1/4` is not reached), and Lemma 3.1 with `ε/2` (`π|z|² ≤ n(1-ε)<n(1-ε/2)`, `n≥1`) gives `|Q_n(πz λ̄)| ≥ 1/2`. So each term is `≥ e^{-πρ²}/4`, and `#·e^{-πρ²}/4 ≤ B`. Only `|λ-z| ≤ ρ` and the position of `z` are used.
 **Union.** (ii) with `ρ=δ`, `L=⌈4Be^{πδ²}⌉`; module D, 6, for `Λ∩B_{σ_n}`.
 **Transition.** `x₀=n-√nτ`, `x=π|λ|² ≥ x₀`. `r(x)=|e_n(λ)|²/K_n(λ)=(x^n/n!)/∑_{k≤n}x^k/k!` is increasing (`x₀^nx^k ≤ x^nx₀^k`). `r(x₀) ≥ x₀^ne^{-x₀}/n!=(n^ne^{-n}/n!)exp(n(ln(1-u)+u))`, `u=τ/√n`. For `n` large `u≤1/2`, `ln(1-u)+u ≥ -u²/2-u³` and `τ³/√n ≤ ln2`; Stirling: `n! ≤ e√n(n/e)^n`. So `r ≥ e^{-τ²/2}/(2e√n)`, `C=2e`.
+
+## Implementation notes
+- Theorem 4.1: the estimate of `S_out` is the private lemma `sampleSum_sdiff_fockDisc_le`, the upper bound `upperMZ_inter_fockDisc`.
+- Lemma 5.1 (ii): no reduction to `ε ≤ 1` or `ρ ≥ 0` is made.
+- Transition region: the logarithm estimate is `ln(1-u)+u ≥ -u²/2-2u³`, and `n` is taken with `2τ³ ≤ ln2·√n`. The constant is still `C=2e`.

@@ -15,3 +15,8 @@ For `π|λ|² ≤ n`, `K_n ≥ K/2` (3.1 (v)). `A_n ≤ 2∑_{Λ_n∩B̄(0,R)}|p
 `C_n`: `|p(λ)|² ≤ ‖p‖²K_{N₀}(λ)`. For `x=π|λ|² ≥ 3n/4`, `Γ(n+1,x) ≥ x^{n-N₀}Γ(N₀+1,x)` (`pow_mul_incGamma_le`), so `K_{N₀}/K_n ≤ x^{N₀-n}n!/N₀! ≤ (3n/4)^{N₀-n}n!/N₀!`. With Lemma 5.1 (i), `C_n ≤ ‖p‖²B(n+1)(4/3)^n(3n/4)^{N₀-n}n!/N₀!`; by `n! ≤ e√n(n/e)^n` this is at most a constant times `(n+1)√n n^{N₀}(16/(9e))^n → 0`.
 So `(A/2)‖p‖² ≤ 2C∑_L|p|²/K`. (The paper loses a factor: from (16) one gets `A/4`, not `A/2`.)
 **Step 3, density.** `A₁=8C/A`: `2‖p‖² ≤ A₁∑_L|p|²/K`. For `f∈ℱ²`, `η>0`, `‖f-p‖²<η`: `‖f‖² ≤ 2‖p‖²+2η ≤ A₁∑_L|p|²/K+2η ≤ 2A₁∑_L|f|²/K+2A₁B_Lη+2η`; `η → 0`. **1.1 (ii)**: `φ=id`.
+
+## Implementation notes
+- The terms `C_n` are bounded with `√n ≤ n` in Stirling's estimate, which gives `n^{N₀+2}(16/(9e))^n`.
+- The multiplicity counterexample uses the private lemma `not_tendsto_sampleSum_alternating`.
+- `WeakLimits` imports only `Defs`.

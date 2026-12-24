@@ -11,14 +11,21 @@ public import MZFock.WeakLimits
 /-!
 # Marcinkiewicz–Zygmund inequalities imply sampling (Theorem 5.1)
 
+Theorem 5.1 (Theorem 1.1 (ii)) of Gröchenig and Ortega-Cerdà, *Marcinkiewicz–Zygmund inequalities
+for polynomials in Fock space*: every weak limit of a Marcinkiewicz–Zygmund family is a sampling
+set.
+
+The upper inequality follows from Lemma 5.1 (ii), which passes to the limit. For the lower one, fix
+a polynomial and split the sum over `Λₙ` into the points in a large disc `|λ| ≤ R`, the points with
+`|λ| > R` and `π|λ|² ≤ 3n/4`, where (13) makes the sum small, and the points near the boundary,
+whose sum tends to `0`. In the limit only the first part remains, and the polynomials are dense.
+
 ## Implementation notes
 
 The points of the weak limit are counted in open discs of radius `1`, since the bound for closed
 discs does not pass to the limit. The error term of the points with `π|λ|² ≥ 3n/4` is bounded with
-`√n ≤ n`.
-
-NOTEBOOK: from (16) of the paper one gets the constant `A/4` for the lower bound of the sum, not
-`A/2`.
+`√n ≤ n`. From (16) of the paper one gets the constant `A/4` for the lower bound of the sum, not
+`A/2` (see E-09 in `NOTEBOOK.md`).
 -/
 
 public section
@@ -43,12 +50,12 @@ private lemma tendsto_boundary_error (N : ℕ) {B : ℝ} (hB : 0 ≤ B) :
   set c : ℝ := 2 * Real.exp 1 * B * (3 / 4) ^ N / N.factorial with hc
   have hlim : Tendsto (fun n : ℕ ↦ c * ((n : ℝ) ^ (N + 2) * r ^ n)) atTop (𝓝 0) := by
     simpa using (tendsto_pow_const_mul_const_pow_of_abs_lt_one (N + 2) hr1).const_mul c
-  refine squeeze_zero' (Eventually.of_forall fun n ↦ by norm_num; positivity) ?_ hlim
+  have h34 : (1 - 1 / 4 : ℝ) = 3 / 4 := by norm_num
+  refine squeeze_zero' (Eventually.of_forall fun n ↦ by rw [h34]; positivity) ?_ hlim
   filter_upwards [eventually_ge_atTop (max N 1)] with n hn
   obtain ⟨hNn, hn1⟩ := max_le_iff.1 hn
   have hn1' : (1 : ℝ) ≤ n := by exact_mod_cast hn1
   have hn0 : (0 : ℝ) < n := by linarith
-  have h34 : (1 - 1 / 4 : ℝ) = 3 / 4 := by norm_num
   rw [h34]
   have hst : (n.factorial : ℝ) ≤ Real.exp 1 * n * (n / Real.exp 1) ^ n := by
     refine (factorial_le_stirling hn1).trans ?_
@@ -143,6 +150,11 @@ private lemma exists_radius_mass_le (p : ℂ[X]) {c ε : ℝ} (hc : 0 ≤ c) (h�
   rw [← mul_assoc, ← ENNReal.ofReal_mul hc]
   gcongr
 
+/-- `φ(j) (1 - 1/4)` tends to infinity along a subsequence. -/
+private lemma tendsto_natCast_comp_mul_atTop {φ : ℕ → ℕ} (hφ : StrictMono φ) :
+    Tendsto (fun j ↦ (φ j : ℝ) * (1 - 1 / 4)) atTop atTop :=
+  (tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop).atTop_mul_const (by norm_num)
+
 /-- The estimate of the proof of Theorem 5.1 for one degree `n`: only the sum over the points in the
 disc of radius `R` and an error term remain. -/
 private lemma le_sampleSum_disc_add {Λ : Set ℂ} {A B R : ℝ} {n N : ℕ} (hA : 0 < A) {p : ℂ[X]}
@@ -228,9 +240,7 @@ private lemma fockSq_le_sampleSum_eval {Λ : ℕ → Set ℂ} {A B : ℝ} (hA : 
       (continuous_enorm_sq_div_fockKernel (memFock_eval p).differentiable.continuous).continuousOn
   have hev : ∀ᶠ j in atTop, ENNReal.ofReal (A / 2) * fockSq f ≤
       2 * sampleSum fockKernel (Λ (φ j) ∩ closedBall 0 R) f + e (φ j) := by
-    have hcast : Tendsto (fun j ↦ (φ j : ℝ) * (1 - 1 / 4)) atTop atTop :=
-      (tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop).atTop_mul_const (by norm_num)
-    filter_upwards [hcast.eventually_ge_atTop (Real.pi * R ^ 2),
+    filter_upwards [(tendsto_natCast_comp_mul_atTop hφ).eventually_ge_atTop (Real.pi * R ^ 2),
       hφ.tendsto_atTop.eventually_ge_atTop (max (max p.natDegree n₀) (max n₂ 1))] with j hj hjn
     simp only [max_le_iff] at hjn
     obtain ⟨⟨hpn, hn0⟩, hn2, hn1⟩ := hjn
@@ -304,15 +314,11 @@ theorem theorem5_1 {Λ : ℕ → Set ℂ} (hΛ : IsMZFamily Λ) {φ : ℕ → �
   have hC0 : 0 < C := Nat.ceil_pos.2 (by positivity)
   have hC : ∀ b : ℂ, ∀ᶠ j in atTop, (Λ (φ j) ∩ ball b 1).encard ≤ C := by
     intro b
-    have hcast : Tendsto (fun j ↦ (φ j : ℝ) * (1 - 1 / 4)) atTop atTop :=
-      (tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop).atTop_mul_const (by norm_num)
-    filter_upwards [hcast.eventually_ge_atTop (Real.pi * ‖b‖ ^ 2),
+    filter_upwards [(tendsto_natCast_comp_mul_atTop hφ).eventually_ge_atTop (Real.pi * ‖b‖ ^ 2),
       hφ.tendsto_atTop.eventually_ge_atTop (max n₀ n₁)] with j hj hjn
     obtain ⟨hn0, hn1⟩ := max_le_iff.1 hjn
-    have h := (hcount _ hn1 B _ (hmz _ hn0).2.2 b hj).trans
-      ((ENNReal.ofReal_le_ofReal (Nat.le_ceil _)).trans_eq (ENNReal.ofReal_natCast _))
-    refine (encard_le_encard (inter_subset_inter_right _ ball_subset_closedBall)).trans ?_
-    exact ENat.toENNReal_le.1 (h.trans_eq (ENat.toENNReal_coe _).symm)
+    exact (encard_le_encard (inter_subset_inter_right _ ball_subset_closedBall)).trans
+      (encard_le_natCeil_of_le_ofReal (hcount _ hn1 B _ (hmz _ hn0).2.2 b hj))
   have hLC : ∀ w ∈ L, (L ∩ ball w 1).encard ≤ C := fun w _ ↦
     hL.encard_inter_ball_le (hC w).frequently
   obtain ⟨P, hP, hU⟩ := exists_partition_of_encard_le one_pos hLC
