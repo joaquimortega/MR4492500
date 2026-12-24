@@ -29,12 +29,9 @@ namespace MZFock
 /-- A set with the sampling inequalities for the constants has `B > 0`. -/
 private lemma pos_of_samplingBounds {Λ : Set ℂ} {A B : ℝ} (hA : 0 < A)
     (hΛ : SamplingBounds A B Λ) : 0 < B := by
-  have h1 : fockSq (fun z ↦ (1 : ℂ[X]).eval z) = 1 := by
-    rw [fockSq_eval (n := 0) (by simp)]
-    simp
   obtain ⟨hl, hu⟩ := hΛ _ (memFock_eval 1)
   have h := hl.trans hu
-  rw [h1, mul_one, mul_one] at h
+  rw [fockSq_eval_one, mul_one, mul_one] at h
   by_contra! hB
   rw [ENNReal.ofReal_of_nonpos hB, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at h
   exact hA.not_ge h
@@ -88,8 +85,7 @@ private lemma upperMZ_inter_fockDisc {Λ : Set ℂ} {B τ : ℝ} {n : ℕ}
     (by positivity) fun a ha ↦ by
       have ha' : Real.pi * ‖a‖ ^ 2 ≤ n + √n * τ := ha.2
       have h0 : (0 : ℝ) ≤ Real.pi * ‖a‖ ^ 2 := by positivity
-      rw [fockKernel_self, Complex.norm_of_nonneg (Real.exp_pos _).le, norm_fockKernelN_self,
-        mul_comm]
+      rw [norm_fockKernel_self, norm_fockKernelN_self, mul_comm]
       refine mul_le_mul_of_nonneg_left (hn.trans ?_) (Real.exp_pos _).le
       gcongr
       exact incGamma_antitoneOn n h0 hx ha'

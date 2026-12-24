@@ -46,8 +46,7 @@ noncomputable def tailConst (ρ : ℝ) : ℝ := Real.exp (Real.pi * ρ ^ 2) / (R
 theorem enorm_sq_div_fockKernel (f : ℂ → ℂ) (w : ℂ) :
     ‖f w‖ₑ ^ 2 / ‖fockKernel w w‖ₑ =
       ‖f w‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-(Real.pi * ‖w‖ ^ 2))) := by
-  rw [fockKernel_self, ← ofReal_norm ((_ : ℝ) : ℂ), Complex.norm_real,
-    Real.norm_of_nonneg (Real.exp_pos _).le, div_eq_mul_inv,
+  rw [← ofReal_norm (fockKernel w w), norm_fockKernel_self, div_eq_mul_inv,
     ← ENNReal.ofReal_inv_of_pos (Real.exp_pos _), Real.exp_neg]
 
 /-- Translation of a lower integral over a disc to the disc with centre `0`. -/
@@ -196,11 +195,7 @@ theorem fockSq_fockKernel (z : ℂ) :
     fockSq (fun u ↦ fockKernel u z) = ENNReal.ofReal (Real.exp (Real.pi * ‖z‖ ^ 2)) := by
   have hg : (fun u ↦ fockKernel u z) = ofL2 (kernelVec z) :=
     funext fun u ↦ (inner_kernelVec u z).symm
-  have h1 : ‖kernelVec z‖ ^ 2 = ‖fockKernel z z‖ := by
-    rw [← inner_kernelVec, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
-      abs_of_nonneg (norm_nonneg _)]
-  rw [hg, fockSq_ofL2, h1, fockKernel_self, Complex.norm_real,
-    Real.norm_of_nonneg (Real.exp_pos _).le]
+  rw [hg, fockSq_ofL2, norm_sq_kernelVec, norm_fockKernel_self]
 
 /-- The upper sampling inequality bounds the number of points in the discs. -/
 theorem encard_inter_closedBall_le {B : ℝ}

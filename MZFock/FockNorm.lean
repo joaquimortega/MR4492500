@@ -275,6 +275,11 @@ theorem fockSq_eval {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) :
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [ENNReal.ofReal_mul (sq_nonneg _), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
+/-- The constant function `1` has norm `1`. -/
+theorem fockSq_eval_one : fockSq (fun z ↦ (1 : ℂ[X]).eval z) = 1 := by
+  rw [fockSq_eval (n := 0) (by simp)]
+  simp
+
 /-- Polynomials belong to the Fock space. -/
 theorem memFock_eval (p : ℂ[X]) : MemFock fun z ↦ p.eval z := by
   refine ⟨p.differentiable, ?_⟩

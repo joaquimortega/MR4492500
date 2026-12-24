@@ -172,11 +172,9 @@ private lemma le_norm_sq_fockKernelN_div {n : ℕ} {ρ : ℝ} {z a : ℂ} (ha : 
     rw [lemma2_1, norm_mul, Complex.norm_exp, mul_assoc (Real.pi : ℂ) z, Complex.re_ofReal_mul,
       ← mul_assoc (Real.pi : ℂ) z]
   have haa : ‖fockKernelN n a a‖ ≤ Real.exp (Real.pi * ‖a‖ ^ 2) := by
-    refine (norm_fockKernelN_self_le n a).trans_eq ?_
-    rw [fockKernel_self, Complex.norm_of_nonneg (Real.exp_pos _).le]
+    exact (norm_fockKernelN_self_le n a).trans_eq (norm_fockKernel_self a)
   have hzz : ‖fockKernelN n z z‖ ≤ Real.exp (Real.pi * ‖z‖ ^ 2) := by
-    refine (norm_fockKernelN_self_le n z).trans_eq ?_
-    rw [fockKernel_self, Complex.norm_of_nonneg (Real.exp_pos _).le]
+    exact (norm_fockKernelN_self_le n z).trans_eq (norm_fockKernel_self z)
   have hdist : ‖z - a‖ ^ 2 = ‖z‖ ^ 2 + ‖a‖ ^ 2 - 2 * (z * conj a).re := by
     simp only [Complex.sq_norm]
     exact Complex.normSq_sub z a
