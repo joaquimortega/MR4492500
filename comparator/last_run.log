@@ -1,0 +1,75 @@
+Resolving dependencies
+Building MZFockChallenge
+⚠ [18399/18401] Replayed MZFockChallenge
+warning: MZFockChallenge.lean:294:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:300:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:306:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:311:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:317:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:323:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:329:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:334:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:341:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:346:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:351:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:356:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:363:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:392:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:398:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:404:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:431:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:436:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:464:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:471:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:480:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:509:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:519:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:524:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:550:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:558:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:566:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:573:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:601:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:608:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:614:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:622:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:630:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:639:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:649:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:680:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:685:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:715:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:722:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:729:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:737:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:744:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:755:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:761:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:789:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:795:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:821:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:826:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:831:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:857:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:863:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:869:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:876:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:883:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:890:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:917:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:923:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:930:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:935:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:939:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:966:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:973:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:980:8: declaration uses `sorry`
+warning: MZFockChallenge.lean:1009:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, MZFock.fockSq_of_hasSum, MZFock.integral_fockDisc_norm_pow, MZFock.lemma2_1, MZFock.lemma2_1_diag, MZFock.lemma2_2, MZFock.integral_mul_conj_fockKernel, MZFock.integral_mul_conj_fockKernelN, MZFock.erfc_pos, MZFock.proposition3_1_i, MZFock.proposition3_1_ii, MZFock.proposition3_1_iii, MZFock.proposition3_1_iii_printed_false, MZFock.one_sub_incGamma_le, MZFock.proposition3_1_iv, MZFock.proposition3_1_v, MZFock.tendsto_incGamma_div_factorial, MZFock.corollary3_1, MZFock.lemma3_1, MZFock.enorm_sq_mul_exp_le, MZFock.sampleSum_le_of_iUnion, MZFock.exists_upper_iff_isRelativelySeparated, MZFock.theorem4_1_bounds, MZFock.theorem4_1, MZFock.succ_le_encard_of_lowerMZ, MZFock.fact_i_printed_false, MZFock.isSamplingFock_of_one_lt_lowerBeurling, MZFock.isInterpolatingFock_of_upperBeurling_lt_one, MZFock.exists_isSeparatedBy_beurling_eq, MZFock.corollary4_1, MZFock.lemma5_1_i, MZFock.lemma5_1_ii, MZFock.lemma5_1_union, MZFock.encard_transition_le, MZFock.weaklyConverges_iff, MZFock.exists_subseq_weaklyConverges, MZFock.WeaklyConverges.le_liminf, MZFock.WeaklyConverges.limsup_le, MZFock.WeaklyConverges.tendsto_sampleSum, MZFock.eq15_boundary_false, MZFock.eq15_multiplicity_false, MZFock.theorem5_1, MZFock.theorem1_1_ii, MZFock.isInterpolatingFock_iff_riesz, MZFock.lowerRiesz_iff_interpolation, MZFock.lowerRiesz_iff_posSemidef, MZFock.gramMatrix_eq_integral, MZFock.isUniformInterpolating_iff_isUniformRiesz, MZFock.theorem6_1_bounds, MZFock.theorem6_1, MZFock.theorem1_2_i, MZFock.corollary6_1, MZFock.theorem6_2, MZFock.theorem1_2_ii, MZFock.not_isSamplingFock_and_isInterpolatingFock, MZFock.IsMZFamily.eventually_lt_encard, MZFock.proposition6_1, MZFock.memFock_bargmann, MZFock.exists_bargmann_eq, MZFock.bargmann_gaussianShift, MZFock.bargmann_hermiteFun, MZFock.integral_hermiteFun_mul_conj, MZFock.isFrame_gaussianShift_iff, MZFock.theorem7_1, MZFock.theorem1_3, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MZFockChallenge
+Building MZFockSolution
+Build completed successfully (20605 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, MZFock.fockSq_of_hasSum, MZFock.integral_fockDisc_norm_pow, MZFock.lemma2_1, MZFock.lemma2_1_diag, MZFock.lemma2_2, MZFock.integral_mul_conj_fockKernel, MZFock.integral_mul_conj_fockKernelN, MZFock.erfc_pos, MZFock.proposition3_1_i, MZFock.proposition3_1_ii, MZFock.proposition3_1_iii, MZFock.proposition3_1_iii_printed_false, MZFock.one_sub_incGamma_le, MZFock.proposition3_1_iv, MZFock.proposition3_1_v, MZFock.tendsto_incGamma_div_factorial, MZFock.corollary3_1, MZFock.lemma3_1, MZFock.enorm_sq_mul_exp_le, MZFock.sampleSum_le_of_iUnion, MZFock.exists_upper_iff_isRelativelySeparated, MZFock.theorem4_1_bounds, MZFock.theorem4_1, MZFock.succ_le_encard_of_lowerMZ, MZFock.fact_i_printed_false, MZFock.isSamplingFock_of_one_lt_lowerBeurling, MZFock.isInterpolatingFock_of_upperBeurling_lt_one, MZFock.exists_isSeparatedBy_beurling_eq, MZFock.corollary4_1, MZFock.lemma5_1_i, MZFock.lemma5_1_ii, MZFock.lemma5_1_union, MZFock.encard_transition_le, MZFock.weaklyConverges_iff, MZFock.exists_subseq_weaklyConverges, MZFock.WeaklyConverges.le_liminf, MZFock.WeaklyConverges.limsup_le, MZFock.WeaklyConverges.tendsto_sampleSum, MZFock.eq15_boundary_false, MZFock.eq15_multiplicity_false, MZFock.theorem5_1, MZFock.theorem1_1_ii, MZFock.isInterpolatingFock_iff_riesz, MZFock.lowerRiesz_iff_interpolation, MZFock.lowerRiesz_iff_posSemidef, MZFock.gramMatrix_eq_integral, MZFock.isUniformInterpolating_iff_isUniformRiesz, MZFock.theorem6_1_bounds, MZFock.theorem6_1, MZFock.theorem1_2_i, MZFock.corollary6_1, MZFock.theorem6_2, MZFock.theorem1_2_ii, MZFock.not_isSamplingFock_and_isInterpolatingFock, MZFock.IsMZFamily.eventually_lt_encard, MZFock.proposition6_1, MZFock.memFock_bargmann, MZFock.exists_bargmann_eq, MZFock.bargmann_gaussianShift, MZFock.bargmann_hermiteFun, MZFock.integral_hermiteFun_mul_conj, MZFock.isFrame_gaussianShift_iff, MZFock.theorem7_1, MZFock.theorem1_3, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MZFockSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
