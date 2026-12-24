@@ -6,11 +6,19 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import MZFock.Defs
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The incomplete gamma function (Section 3 and the appendix)
 
-Lemma 2.1, Proposition 3.1 and the zero order asymptotics of `Γ(n + 1, n + √n τ) / n!`.
+Lemma 2.1, the estimates of Proposition 3.1, Corollary 3.1 and Lemma 3.1 of K. Gröchenig,
+J. Ortega-Cerdà, *Marcinkiewicz–Zygmund inequalities for polynomials in Fock space*.
+
+Everything rests on the finite sum `Γ(n + 1, ζ) = n! e^{-ζ} ∑_{k ≤ n} ζᵏ / k!`. The asymptotics of
+`Γ(n + 1, n + √n τ) / n!` (the zero order term of (9)) follow from the substitution `t = n + √n v`,
+Stirling's formula and dominated convergence, as in the appendix of the paper; Proposition 3.1 (i)
+and (ii) are consequences. Part (iii) is proved with the elementary inequality
+`(1 - u) eᵘ ≤ e^{-u²/2}`, and Lemma 3.1 with the mean value inequality for `Γ(n + 1, ·)` on a disc.
 -/
 
 public section
@@ -56,13 +64,6 @@ private lemma integrableOn_add_pow_mul_exp_neg (c a : ℝ) (k : ℕ) :
 private lemma integrableOn_pow_mul_exp_neg (a : ℝ) (k : ℕ) :
     IntegrableOn (fun t : ℝ ↦ t ^ k * Real.exp (-t)) (Ioi a) := by
   simpa using integrableOn_add_pow_mul_exp_neg 0 a k
-
-/-- Translation of an integral over a half-line. -/
-private lemma setIntegral_Ioi_comp_add_left {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : ℝ → E) (c a : ℝ) : ∫ t in Ioi a, f (c + t) = ∫ t in Ioi (c + a), f t := by
-  have h := (measurePreserving_add_left volume c).setIntegral_preimage_emb
-    (measurableEmbedding_addLeft c) f (Ioi (c + a))
-  rwa [preimage_const_add_Ioi, add_sub_cancel_left] at h
 
 /-- The derivative of `e^{-z} ∑_{k ≤ n} zᵏ / k!` is `-e^{-z} zⁿ / n!`. -/
 private lemma hasDerivAt_exp_neg_mul_sum (n : ℕ) (z : ℂ) :
@@ -135,8 +136,8 @@ theorem incGammaC_eq (n : ℕ) (ζ : ℂ) :
 
 /-- `incGammaC` extends `incGamma`. -/
 theorem incGammaC_ofReal (n : ℕ) (x : ℝ) : incGammaC n x = incGamma n x := by
-  have h := setIntegral_Ioi_comp_add_left (fun t : ℝ ↦ t ^ n * Real.exp (-t)) x 0
-  rw [add_zero] at h
+  have h := TauCeti.integral_comp_add_right_Ioi (fun t : ℝ ↦ t ^ n * Real.exp (-t)) 0 x
+  simp only [add_comm _ x, add_zero] at h
   rw [incGamma, ← h, incGammaC, ← integral_complex_ofReal]
   push_cast
   rfl
@@ -178,6 +179,17 @@ theorem lowerGamma_add_incGamma (n : ℕ) (x : ℝ) : lowerGamma n x + incGamma 
   rw [← h0, lowerGamma, incGamma, incGamma]
   exact intervalIntegral.integral_interval_add_Ioi (integrableOn_pow_mul_exp_neg 0 n)
     (integrableOn_pow_mul_exp_neg x n)
+
+/-- `γ(n + 1, x) ≥ 0` for `x ≥ 0`. -/
+theorem lowerGamma_nonneg (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : 0 ≤ lowerGamma n x :=
+  intervalIntegral.integral_nonneg hx fun _ ht ↦
+    mul_nonneg (pow_nonneg ht.1 _) (Real.exp_pos _).le
+
+/-- `γ(n + 1, x) / n! = 1 - Γ(n + 1, x) / n!`. -/
+theorem lowerGamma_div_factorial (n : ℕ) (x : ℝ) :
+    lowerGamma n x / n.factorial = 1 - incGamma n x / n.factorial := by
+  rw [eq_sub_iff_add_eq, ← add_div, lowerGamma_add_incGamma,
+    div_self (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
 
 /-- `Γ(n + 1, x) > 0` for `x ≥ 0`. -/
 theorem incGamma_pos (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : 0 < incGamma n x := by
@@ -336,12 +348,15 @@ private lemma one_add_div_pow_mul_exp_le {n : ℕ} (hn : 1 ≤ n) {v : ℝ} (hv 
     nlinarith [mul_le_mul_of_nonneg_left (log_one_add_le_mul_log_two h1) hn0,
       mul_le_mul_of_nonneg_left huv hl]
 
+/-- `√n → ∞`. -/
+private lemma tendsto_sqrt_natCast_atTop : Tendsto (fun n : ℕ ↦ √(n : ℝ)) atTop atTop :=
+  Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+
 /-- The pointwise limit `(1 + v/√n)ⁿ e^{-√n v} → e^{-v²/2}`. -/
 private lemma tendsto_one_add_div_pow_mul_exp (v : ℝ) :
     Tendsto (fun n : ℕ ↦ (1 + v / √n) ^ n * Real.exp (-(√n * v))) atTop
       (𝓝 (Real.exp (-(1 / 2) * v ^ 2))) := by
-  have hs : Tendsto (fun n : ℕ ↦ √(n : ℝ)) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+  have hs := tendsto_sqrt_natCast_atTop
   have hu : Tendsto (fun n : ℕ ↦ v / √n) atTop (𝓝 0) := tendsto_const_nhds.div_atTop hs
   have hsmall : ∀ᶠ n : ℕ in atTop, |v / √n| < 1 := by
     have := hu.abs
@@ -389,8 +404,9 @@ private lemma incGamma_add_sqrt_mul {n : ℕ} (hn : 1 ≤ n) (τ : ℝ) :
   have hs : (0 : ℝ) < √n := Real.sqrt_pos.2 (by exact_mod_cast hn)
   have h1 := integral_comp_mul_left_Ioi
     (fun y : ℝ ↦ (n + y) ^ n * Real.exp (-(n + y))) τ hs
-  rw [setIntegral_Ioi_comp_add_left (fun t : ℝ ↦ t ^ n * Real.exp (-t)), smul_eq_mul,
-    eq_inv_mul_iff_mul_eq₀ hs.ne'] at h1
+  have h4 := TauCeti.integral_comp_add_right_Ioi (fun t : ℝ ↦ t ^ n * Real.exp (-t)) (√n * τ) n
+  simp only [add_comm _ (n : ℝ)] at h4
+  rw [h4, smul_eq_mul, eq_inv_mul_iff_mul_eq₀ hs.ne'] at h1
   rw [incGamma, ← h1, mul_assoc, mul_assoc, ← integral_const_mul (Real.exp (-n)),
     ← integral_const_mul ((n : ℝ) ^ n)]
   congr 2 with v
@@ -433,8 +449,7 @@ private lemma integral_Ioi_exp_neg_half_sq (τ : ℝ) :
 theorem tendsto_incGamma_div_factorial (τ : ℝ) :
     Tendsto (fun n : ℕ ↦ incGamma n (n + √n * τ) / n.factorial) atTop
       (𝓝 (erfc (τ / √2) / 2)) := by
-  have hs : Tendsto (fun n : ℕ ↦ √(n : ℝ)) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+  have hs := tendsto_sqrt_natCast_atTop
   have hpos : ∀ᶠ n : ℕ in atTop, 1 ≤ n ∧ ∀ v ∈ Ioi τ, 0 < 1 + v / √n := by
     filter_upwards [eventually_ge_atTop 1, hs.eventually_gt_atTop (-τ)] with n hn hτ
     refine ⟨hn, fun v hv ↦ ?_⟩
@@ -476,19 +491,10 @@ theorem tendsto_incGamma_div_factorial (τ : ℝ) :
 
 /-- `erfc y → 0` as `y → ∞`. -/
 private lemma tendsto_erfc_atTop : Tendsto erfc atTop (𝓝 0) := by
-  have h : Tendsto (fun y : ℝ ↦ 2 / √Real.pi * Real.exp (-y)) atTop (𝓝 0) := by
-    simpa using Real.tendsto_exp_neg_atTop_nhds_zero.const_mul (2 / √Real.pi)
-  refine squeeze_zero' (Eventually.of_forall fun y ↦ (erfc_pos y).le) ?_ h
-  filter_upwards [eventually_ge_atTop 1] with y hy
-  rw [erfc, ← integral_exp_neg_Ioi y]
-  have hint : Integrable fun t : ℝ ↦ Real.exp (-t ^ 2) := by
-    simpa using integrable_exp_neg_mul_sq one_pos
-  have hint' : IntegrableOn (fun t : ℝ ↦ Real.exp (-t)) (Ioi y) := by
-    simpa using integrableOn_pow_mul_exp_neg y 0
-  refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  refine setIntegral_mono_on hint.integrableOn hint' measurableSet_Ioi fun t ht ↦ ?_
-  have ht1 : 1 ≤ t := hy.trans (le_of_lt ht)
-  exact Real.exp_le_exp.2 (by nlinarith)
+  have h := (tendsto_integral_Ioi_zero (μ := volume) (f := fun t : ℝ ↦ Real.exp (-t ^ 2))
+    (l := atTop) (b := id) tendsto_id).const_mul (2 / √Real.pi)
+  rw [mul_zero] at h
+  exact h
 
 /-- **Proposition 3.1 (i).** -/
 theorem proposition3_1_i {ε : ℝ} (hε : 0 < ε) :
@@ -512,6 +518,12 @@ theorem proposition3_1_ii (τ : ℝ) :
   have h := erfc_pos (τ / √2)
   exact eventually_atTop.1 ((tendsto_incGamma_div_factorial τ).eventually_const_le
     (by linarith : erfc (τ / √2) / 4 < erfc (τ / √2) / 2))
+
+/-- Stirling's inequality `√(2πn) nⁿ e^{-n} ≤ n!`. -/
+private lemma sqrt_mul_pow_mul_exp_neg_le_factorial (n : ℕ) :
+    √(2 * Real.pi * n) * ((n : ℝ) ^ n * Real.exp (-n)) ≤ n.factorial := by
+  have h := Stirling.le_factorial_stirling n
+  rwa [div_pow, ← Real.exp_natCast_mul, mul_one, div_eq_mul_inv, ← Real.exp_neg] at h
 
 /-- `γ(n + 1, n - √n τ) ≤ nⁿ⁺¹ e^{-n} n^{-1/2} ∫_τ^∞ e^{-v²/2} dv`. -/
 private lemma lowerGamma_sub_sqrt_le {n : ℕ} (hn0 : 1 ≤ n) {τ : ℝ} (hτ : 0 < τ) (hn : τ ≤ √n) :
@@ -578,8 +590,8 @@ private lemma integral_Ioi_exp_neg_half_sq_le {τ : ℝ} (hτ : 0 ≤ τ) :
       Real.exp (-(τ ^ 2 / 2)) * (√(2 * Real.pi) / 2) := by
   have hint : Integrable fun v : ℝ ↦ Real.exp (-(1 / 2) * v ^ 2) :=
     integrable_exp_neg_mul_sq (by norm_num)
-  have h := setIntegral_Ioi_comp_add_left (fun v : ℝ ↦ Real.exp (-(1 / 2) * v ^ 2)) τ 0
-  rw [add_zero] at h
+  have h := TauCeti.integral_comp_add_right_Ioi (fun v : ℝ ↦ Real.exp (-(1 / 2) * v ^ 2)) 0 τ
+  simp only [add_comm _ τ, add_zero] at h
   have hg : ∫ s in Ioi (0 : ℝ), Real.exp (-(1 / 2) * s ^ 2) = √(2 * Real.pi) / 2 := by
     rw [integral_gaussian_Ioi]
     congr 2
@@ -602,17 +614,11 @@ theorem proposition3_1_iii {n : ℕ} {τ : ℝ} (hτ : 0 < τ) (hn : τ ≤ √n
     · exact h
   have hf : (0 : ℝ) < n.factorial := by exact_mod_cast n.factorial_pos
   have : (0 : ℝ) < √n := Real.sqrt_pos.2 (by exact_mod_cast hn0)
-  have hlow : 1 - incGamma n (n - √n * τ) / n.factorial =
-      lowerGamma n (n - √n * τ) / n.factorial := by
-    rw [eq_div_iff hf.ne', sub_mul, one_mul, div_mul_cancel₀ _ hf.ne',
-      ← lowerGamma_add_incGamma n (n - √n * τ), add_sub_cancel_right]
-  rw [hlow, div_le_iff₀ hf]
+  rw [← lowerGamma_div_factorial, div_le_iff₀ hf]
   have : (0 : ℝ) < √(2 * Real.pi) := Real.sqrt_pos.2 (by positivity)
-  have hst : √(2 * Real.pi * n) * ((n : ℝ) ^ n * Real.exp (-n)) ≤ n.factorial := by
-    have h := Stirling.le_factorial_stirling n
-    rwa [div_pow, ← Real.exp_natCast_mul, mul_one, div_eq_mul_inv, ← Real.exp_neg] at h
   refine (lowerGamma_sub_sqrt_le hn0 hτ hn).trans ?_
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left hst (by positivity))
+  refine le_trans ?_
+    (mul_le_mul_of_nonneg_left (sqrt_mul_pow_mul_exp_neg_le_factorial n) (by positivity))
   rw [Real.sqrt_mul (by positivity : (0 : ℝ) ≤ 2 * Real.pi)]
   have hI := integral_Ioi_exp_neg_half_sq_le hτ.le
   refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hI (by positivity))
@@ -758,8 +764,8 @@ theorem norm_fockKernelN_self_pos (n : ℕ) (z : ℂ) : 0 < ‖fockKernelN n z z
   rw [norm_fockKernelN_self]
   exact mul_pos (Real.exp_pos _) (div_pos (incGamma_pos n h) hf)
 
-/-- The norm of `k(z, z)`. -/
-private lemma norm_fockKernel_self (z : ℂ) :
+/-- `|k(z, z)| = e^{π|z|²}`. -/
+theorem norm_fockKernel_self (z : ℂ) :
     ‖fockKernel z z‖ = Real.exp (Real.pi * ‖z‖ ^ 2) := by
   rw [fockKernel_self, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
 
@@ -809,7 +815,7 @@ theorem corollary3_1 (τ : ℝ) :
     simp only [hm, max_eq_left h']
 
 /-- `s ↦ sⁿ e^{-s}` is increasing on `[0, n]`. -/
-private lemma pow_mul_exp_neg_le {n : ℕ} (hn : 1 ≤ n) {s S : ℝ} (hs : 0 ≤ s) (hsS : s ≤ S)
+private lemma pow_mul_exp_neg_le {n : ℕ} {s S : ℝ} (hs : 0 ≤ s) (hsS : s ≤ S)
     (hS : S ≤ n) : s ^ n * Real.exp (-s) ≤ S ^ n * Real.exp (-S) := by
   rcases (hs.trans hsS).lt_or_eq with hS0 | hS0
   swap
@@ -830,6 +836,23 @@ private lemma pow_mul_exp_neg_le {n : ℕ} (hn : 1 ≤ n) {s S : ℝ} (hs : 0 �
   rw [mul_right_comm, ← Real.exp_add, mul_comm]
   congr 2
   ring
+
+/-- The function `Φ(a, d) = d (a + d)ⁿ e^{-a+d}` of the proof of Lemma 3.1 increases with `a` and
+`d` as long as `a + d ≤ n`. -/
+private lemma mul_pow_mul_exp_le_of_le {n : ℕ} {a d A D : ℝ} (ha : 0 ≤ a) (haA : a ≤ A)
+    (hd : 0 ≤ d) (hdD : d ≤ D) (hS : A + D ≤ n) :
+    d * (a + d) ^ n * Real.exp (-a + d) ≤ D * (A + D) ^ n * Real.exp (-A + D) := by
+  have hmono := pow_mul_exp_neg_le (s := a + d) (by positivity) (add_le_add haA hdD) hS
+  have hsplit : ∀ p q : ℝ, Real.exp (-p + q) = Real.exp (-(p + q)) * Real.exp (2 * q) := by
+    intro p q
+    rw [← Real.exp_add]
+    congr 1
+    ring
+  have : 0 ≤ D := hd.trans hdD
+  rw [hsplit, hsplit, mul_assoc, mul_assoc D, ← mul_assoc ((a + d) ^ n),
+    ← mul_assoc ((A + D) ^ n)]
+  gcongr
+  exact mul_nonneg (pow_nonneg (add_nonneg (ha.trans haA) this) _) (Real.exp_pos _).le
 
 /-- The mean value estimate in the proof of Lemma 3.1. -/
 private lemma norm_incGammaC_sub_le (n : ℕ) {τ : ℝ} (z w : ℂ) (hzw : ‖z - w‖ ≤ τ) :
@@ -906,9 +929,6 @@ private lemma mul_pow_mul_exp_div_factorial_le {n : ℕ} (hn : 1 ≤ n) {x τ : 
       rwa [← Real.exp_natCast_mul, mul_div_cancel₀ _ hn0.ne'] at h3
     rw [h1, mul_pow, mul_pow]
     exact mul_le_mul_of_nonneg_left h2 (by positivity)
-  have hst : √(2 * Real.pi * n) * ((n : ℝ) ^ n * Real.exp (-n)) ≤ n.factorial := by
-    have h := Stirling.le_factorial_stirling n
-    rwa [div_pow, ← Real.exp_natCast_mul, mul_one, div_eq_mul_inv, ← Real.exp_neg] at h
   have hbs : b ≤ √(2 * Real.pi * n) := by
     refine Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right ?_ hn0.le)
     nlinarith [Real.pi_pos]
@@ -919,7 +939,8 @@ private lemma mul_pow_mul_exp_div_factorial_le {n : ℕ} (hn : 1 ≤ n) {x τ : 
     congr 1
     ring
   rw [hE, div_le_iff₀ hf]
-  refine le_trans ?_ (mul_le_mul_of_nonneg_left hst (by positivity))
+  refine le_trans ?_
+    (mul_le_mul_of_nonneg_left (sqrt_mul_pow_mul_exp_neg_le_factorial n) (by positivity))
   have h4 : Real.exp n * Real.exp (-n) = 1 := by
     rw [← Real.exp_add, add_neg_cancel, Real.exp_zero]
   calc b * τ * (n * x + b * τ) ^ n * Real.exp (-(n * x) + b * τ)
@@ -944,8 +965,7 @@ theorem lemma3_1 {ε τ : ℝ} (hε : 0 < ε) :
   set x : ℝ := 1 - ε with hx
   have hx0 : 0 < x := by linarith
   have hx1 : x ≤ 1 := by linarith
-  have hs : Tendsto (fun n : ℕ ↦ √(n : ℝ)) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+  have hs := tendsto_sqrt_natCast_atTop
   have hexp : Tendsto (fun n : ℕ ↦ Real.exp (n * (ε ^ 2 / 8))) atTop atTop :=
     Real.tendsto_exp_atTop.comp (tendsto_natCast_atTop_atTop.atTop_mul_const (by positivity))
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 ((eventually_ge_atTop 1).and
@@ -959,45 +979,17 @@ theorem lemma3_1 {ε τ : ℝ} (hε : 0 < ε) :
   set b : ℝ := √(Real.pi * x * n) with hb
   have hbx : b = √n * √(Real.pi * x) := by
     rw [hb, mul_comm (Real.pi * x), Real.sqrt_mul hn0.le]
-  -- `R` is the radius with `π R² = n x`
-  set R : ℝ := √(n * x / Real.pi) with hR
-  have hR2 : Real.pi * R ^ 2 = n * x := by
-    rw [hR, Real.sq_sqrt (by positivity)]
-    field_simp
-  have hRb : Real.pi * R = b := by
-    rw [hb, ← Real.sqrt_sq (by positivity : 0 ≤ Real.pi * R)]
-    congr 1
-    linear_combination Real.pi * hR2
-  have hrR : ‖z‖ ≤ R := by
-    have : Real.pi * ‖z‖ ^ 2 ≤ Real.pi * R ^ 2 := hR2 ▸ hz.le
-    exact (pow_le_pow_iff_left₀ (norm_nonneg _) (Real.sqrt_nonneg _) two_ne_zero).1
-      (le_of_mul_le_mul_left this Real.pi_pos)
   have hSn : n * x + b * τ ≤ n := by
     have h4 := mul_le_mul_of_nonneg_left h1 (Real.sqrt_nonneg n)
     rw [← mul_assoc, ← mul_assoc, hs2, ← hbx] at h4
     have : (n : ℝ) * x = n - n * ε := by rw [hx]; ring
     linarith
-  set r : ℝ := ‖z‖ with hr
-  have : 0 ≤ r := norm_nonneg _
-  have hdle : Real.pi * r * τ ≤ b * τ := by
-    rw [← hRb]
-    gcongr
-  have hsS : Real.pi * r ^ 2 + Real.pi * r * τ ≤ n * x + b * τ :=
-    add_le_add (hr ▸ hz.le) hdle
-  have hmono := pow_mul_exp_neg_le hn1 (by positivity) hsS hSn
-  have hsplit : ∀ p d : ℝ, Real.exp (-p + d) = Real.exp (-(p + d)) * Real.exp (2 * d) := by
-    intro p d
-    rw [← Real.exp_add]
-    congr 1
-    ring
-  have hΦ : (Real.pi * r * τ) * (Real.pi * r ^ 2 + Real.pi * r * τ) ^ n *
-        Real.exp (-(Real.pi * r ^ 2) + Real.pi * r * τ) ≤
-      b * τ * (n * x + b * τ) ^ n * Real.exp (-(n * x) + b * τ) := by
-    rw [hsplit, hsplit, mul_assoc, mul_assoc (b * τ),
-      ← mul_assoc ((Real.pi * r ^ 2 + Real.pi * r * τ) ^ n),
-      ← mul_assoc ((n * x + b * τ) ^ n)]
-    have : 0 ≤ b := Real.sqrt_nonneg _
-    gcongr
+  have hrb : Real.pi * ‖z‖ ≤ b := by
+    rw [hb, Real.le_sqrt (by positivity) (by positivity)]
+    have := mul_le_mul_of_nonneg_left hz.le Real.pi_pos.le
+    linear_combination this
+  have hΦ := mul_pow_mul_exp_le_of_le (a := Real.pi * ‖z‖ ^ 2) (d := Real.pi * ‖z‖ * τ)
+    (by positivity) hz.le (by positivity) (mul_le_mul_of_nonneg_right hrb hτ) hSn
   refine (norm_incGammaC_sub_le n z w hzw).trans ?_
   refine (div_le_div_of_nonneg_right hΦ (Nat.cast_nonneg _)).trans ?_
   refine (mul_pow_mul_exp_div_factorial_le hn1 hx0 hx1 hτ).trans ?_

@@ -15,3 +15,10 @@ Model: `MR4289270/MZPolynomials/BergmanNorm.lean` (`hasSum_sq_norm_circleAverage
 ## Implementation notes (`FockNorm`, items 1–6)
 * Item 2 is proved directly, without `x → ∞`: polar coordinates on `ℂ` and the Gamma integral `integral_rpow_mul_exp_neg_mul_rpow` give `∫_0^∞ 2π r^{2k+1} e^{-πr²} dr = k!/πᵏ`. Items 1 and 2 share the lemma `setLIntegral_circles`.
 * `fockDisc_eq_closedBall` is placed before item 1 in the file.
+* `differentiable_of_hasSum_mul_pow` (a power series converging in the whole plane is entire, which
+  also gives the continuity used in item 1) and `hasSum_taylorCoeff_mul_pow` (Taylor series of an
+  entire function) are public in `FockNorm` and serve items 6 and 7.
+
+## Implementation notes (`FockHilbert`, items 7–11)
+* `fockSq_ofL2` is proved directly from item 2, before `memFock_iff_exists_ofL2` and `ofL2_injective`.
+* `norm_sq_kernelVec` and `norm_sq_kernelVecN` (`‖k_w‖² = |k(w,w)|`) are public.

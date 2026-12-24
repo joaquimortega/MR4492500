@@ -12,8 +12,12 @@ import AnalysisToolkit.Complex.Polar
 /-!
 # The norm of the Fock space (Section 2)
 
-The norm in terms of the Taylor coefficients, the mass of a polynomial in a disc, (6), Lemma 2.2,
-the density of the polynomials.
+The norm in terms of the Taylor coefficients, the mass of a polynomial in a disc, (6), Lemma 2.2
+of Section 2 of Gröchenig and Ortega-Cerdà, and the density of the polynomials.
+
+For a power series `f = ∑ a_k zᵏ` the integrals of `|f|² e^{-π|z|²}` over a disc and over the plane
+are computed in polar coordinates: Parseval's identity on the circles and the substitution
+`u = π s²` in the radial integral give the incomplete gamma function.
 -/
 
 public section
@@ -23,7 +27,7 @@ open scoped ENNReal NNReal ComplexConjugate Topology
 
 namespace MZFock
 
-/-! ### Power series on circles -/
+/-! ### Power series -/
 
 -- The first lemmas are adapted from `MZPolynomials/BergmanNorm.lean` of MR4289270.
 
@@ -34,37 +38,36 @@ private lemma hasSum_coeff_mul_pow (p : ℂ[X]) (z : ℂ) :
   refine hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_
   rw [p.coeff_eq_zero_of_natDegree_lt (by simpa using hk), zero_mul]
 
-/-- The coefficients of an everywhere convergent power series are absolutely summable on every
-circle. -/
+/-- A power series which converges in the whole plane is absolutely summable on every circle. -/
 private lemma summable_norm_mul_pow_of_hasSum {a : ℕ → ℂ} {f : ℂ → ℂ}
     (hf : ∀ z, HasSum (fun k ↦ a k * z ^ k) (f z)) {r : ℝ} (hr : 0 ≤ r) :
-    Summable fun k ↦ ‖a k‖ * r ^ k := by
-  have hr1 : 0 < r + 1 := by positivity
-  obtain ⟨M, hM⟩ := (hf ((r + 1 : ℝ) : ℂ)).summable.tendsto_atTop_zero.norm.bddAbove_range
-  have hq : r / (r + 1) < 1 := (div_lt_one hr1).2 (lt_add_one r)
-  refine Summable.of_nonneg_of_le (fun k ↦ by positivity) (fun k ↦ ?_)
-    ((summable_geometric_of_lt_one (by positivity) hq).mul_left M)
-  have h : ‖a k‖ * (r + 1) ^ k ≤ M := by
-    have := hM (mem_range_self k)
-    rwa [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr1.le] at this
-  calc ‖a k‖ * r ^ k = ‖a k‖ * (r + 1) ^ k * (r / (r + 1)) ^ k := by
-        rw [div_pow, mul_assoc, mul_div_cancel₀ _ (pow_ne_zero _ hr1.ne')]
-    _ ≤ M * (r / (r + 1)) ^ k := mul_le_mul_of_nonneg_right h (by positivity)
+    Summable fun k ↦ ‖a k‖ * r ^ k :=
+  (hf (r : ℂ)).summable.norm.congr fun k ↦ by
+    rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr]
 
-/-- An everywhere convergent power series is continuous. -/
-private lemma continuous_of_hasSum {a : ℕ → ℂ} {f : ℂ → ℂ}
-    (hf : ∀ z, HasSum (fun k ↦ a k * z ^ k) (f z)) : Continuous f := by
-  refine continuous_iff_continuousAt.2 fun z ↦ ?_
-  have hr : 0 ≤ ‖z‖ + 1 := by positivity
-  have h : ContinuousOn (fun w ↦ ∑' k, a k * w ^ k) (closedBall 0 (‖z‖ + 1)) :=
-    continuousOn_tsum (fun k ↦ by fun_prop) (summable_norm_mul_pow_of_hasSum hf hr)
-      fun k w hw ↦ by
-        rw [norm_mul, norm_pow]
-        gcongr
-        exact mem_closedBall_zero_iff.1 hw
-  have h' : ContinuousOn f (closedBall 0 (‖z‖ + 1)) := h.congr fun w _ ↦ (hf w).tsum_eq.symm
-  refine h'.continuousAt (Filter.mem_of_superset (isOpen_ball.mem_nhds ?_) ball_subset_closedBall)
-  exact mem_ball_zero_iff.2 (lt_add_one _)
+/-- A power series which converges in the whole plane is entire. -/
+theorem differentiable_of_hasSum_mul_pow {a : ℕ → ℂ} {f : ℂ → ℂ}
+    (hf : ∀ z, HasSum (fun k ↦ a k * z ^ k) (f z)) : Differentiable ℂ f := by
+  intro z
+  set R : ℝ := ‖z‖ + 1 with hR
+  have hd : DifferentiableOn ℂ (fun w ↦ ∑' k, a k * w ^ k) (ball 0 R) := by
+    refine Complex.differentiableOn_tsum_of_summable_norm
+      (summable_norm_mul_pow_of_hasSum hf (by positivity : 0 ≤ R))
+      (fun k ↦ by fun_prop) isOpen_ball fun k w hw ↦ ?_
+    rw [mem_ball_zero_iff] at hw
+    rw [norm_mul, norm_pow]
+    gcongr
+  have he : f = fun w ↦ ∑' k, a k * w ^ k := funext fun w ↦ (hf w).tsum_eq.symm
+  rw [he]
+  exact hd.differentiableAt (isOpen_ball.mem_nhds (by simp [hR]))
+
+/-- The Taylor series at `0` of an entire function converges to the function in the whole
+plane. -/
+theorem hasSum_taylorCoeff_mul_pow {f : ℂ → ℂ} (hf : Differentiable ℂ f) (z : ℂ) :
+    HasSum (fun k ↦ (k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0 * z ^ k) (f z) := by
+  refine (Complex.hasSum_taylorSeries_of_entire hf 0 z).congr_fun fun k ↦ ?_
+  simp only [sub_zero, smul_eq_mul]
+  ring
 
 /-- **Parseval's identity** for a power series on a circle. -/
 private lemma hasSum_sq_norm_circleAverage {a : ℕ → ℂ} {f : ℂ → ℂ}
@@ -117,7 +120,7 @@ private lemma lintegral_circleMap_enorm_sq {a : ℕ → ℂ} {f : ℂ → ℂ}
       ENNReal.ofReal (2 * Real.pi) * ∑' k : ℕ, ‖a k‖ₑ ^ 2 * ENNReal.ofReal (r ^ (2 * k)) := by
   have h := hasSum_sq_norm_circleAverage hf hr
   have hint : IntegrableOn (fun θ ↦ ‖f (circleMap 0 r θ)‖ ^ 2) (Ioc 0 (2 * Real.pi)) :=
-    ((((continuous_of_hasSum hf).comp (continuous_circleMap 0 r)).norm.pow
+    ((((differentiable_of_hasSum_mul_pow hf).continuous.comp (continuous_circleMap 0 r)).norm.pow
       2).integrableOn_Icc).mono_set Ioc_subset_Icc_self
   have havg : ∫ θ in Ioc 0 (2 * Real.pi), ‖f (circleMap 0 r θ)‖ ^ 2 =
       2 * Real.pi * Real.circleAverage (fun z ↦ ‖f z‖ ^ 2) 0 r := by
@@ -247,7 +250,7 @@ theorem setLIntegral_fockDisc_of_hasSum {a : ℕ → ℂ} {f : ℂ → ℂ}
     exact union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 (Measure.addHaar_sphere _ _ _))
   rw [fockDisc_eq_closedBall hx, setLIntegral_congr hae,
     AnalysisToolkit.setLIntegral_ball_eq_lintegral_circleMap 0 _
-      (measurable_fockIntegrand (continuous_of_hasSum hf)),
+      (measurable_fockIntegrand (differentiable_of_hasSum_mul_pow hf).continuous),
     setLIntegral_circles hf measurableSet_Ioo Ioo_subset_Ioi_self]
   exact tsum_congr fun k ↦ by rw [setLIntegral_Ioo_radial k hρ, hx']
 
@@ -257,7 +260,7 @@ theorem fockSq_of_hasSum {a : ℕ → ℂ} {f : ℂ → ℂ}
     (hf : ∀ z, HasSum (fun k ↦ a k * z ^ k) (f z)) :
     fockSq f = ∑' k : ℕ, ‖a k‖ₑ ^ 2 * ENNReal.ofReal (k.factorial / Real.pi ^ k) := by
   rw [fockSq, AnalysisToolkit.lintegral_eq_lintegral_circleMap 0
-      (measurable_fockIntegrand (continuous_of_hasSum hf)),
+      (measurable_fockIntegrand (differentiable_of_hasSum_mul_pow hf).continuous),
     setLIntegral_circles hf measurableSet_Ioi Subset.rfl]
   exact tsum_congr fun k ↦ by rw [setLIntegral_Ioi_radial k]
 
@@ -291,9 +294,7 @@ theorem integral_fockDisc_norm_pow (k : ℕ) {ρ : ℝ} (hρ : 0 ≤ ρ) :
     have h := hasSum_single (f := fun j ↦ (Pi.single k 1 : ℕ → ℂ) j * z ^ j) k
       fun j hj ↦ by rw [Pi.single_eq_of_ne hj, zero_mul]
     rwa [Pi.single_eq_same, one_mul] at h
-  have hγ : 0 ≤ lowerGamma k x :=
-    intervalIntegral.integral_nonneg hx fun t ht ↦
-      mul_nonneg (pow_nonneg ht.1 _) (Real.exp_pos _).le
+  have hγ : 0 ≤ lowerGamma k x := lowerGamma_nonneg k hx
   have h := setLIntegral_fockDisc_of_hasSum hf hx
   rw [tsum_eq_single k fun j hj ↦ by simp [Pi.single_eq_of_ne hj], Pi.single_eq_same, eNorm_one,
     one_pow, one_mul] at h
@@ -319,15 +320,10 @@ theorem lowerGamma_mul_fockSq_le {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n)
   · simp [hsupp k hk]
   have hkn : k ≤ n := by simpa [Nat.lt_succ_iff] using hk
   have hγ : 0 ≤ lowerGamma n x / n.factorial :=
-    div_nonneg (intervalIntegral.integral_nonneg hx fun t ht ↦
-      mul_nonneg (pow_nonneg ht.1 _) (Real.exp_pos _).le) (Nat.cast_nonneg _)
+    div_nonneg (lowerGamma_nonneg n hx) (Nat.cast_nonneg _)
   have hmono : lowerGamma n x / n.factorial ≤ lowerGamma k x / k.factorial := by
-    have h := incGamma_div_factorial_monotone hx hkn
-    have h1 (j : ℕ) : lowerGamma j x / j.factorial = 1 - incGamma j x / j.factorial := by
-      rw [eq_sub_iff_add_eq, ← add_div, lowerGamma_add_incGamma,
-        div_self (Nat.cast_ne_zero.2 j.factorial_ne_zero)]
-    rw [h1, h1]
-    exact sub_le_sub_left h 1
+    rw [lowerGamma_div_factorial, lowerGamma_div_factorial]
+    exact sub_le_sub_left (incGamma_div_factorial_monotone hx hkn) 1
   rw [mul_left_comm, ← ENNReal.ofReal_mul hγ]
   gcongr
   calc lowerGamma n x / n.factorial * (k.factorial / Real.pi ^ k)
@@ -344,13 +340,11 @@ theorem lemma2_2 {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) {x : ℝ} (hx :
     rw [fockDisc_eq_closedBall hx]
     exact measurableSet_closedBall
   have hγ : 0 ≤ lowerGamma n x / n.factorial :=
-    div_nonneg (intervalIntegral.integral_nonneg hx fun t ht ↦
-      mul_nonneg (pow_nonneg ht.1 _) (Real.exp_pos _).le) (Nat.cast_nonneg _)
+    div_nonneg (lowerGamma_nonneg n hx) (Nat.cast_nonneg _)
   have hΓ : 0 ≤ incGamma n x / n.factorial :=
     div_nonneg (incGamma_pos n hx).le (Nat.cast_nonneg _)
   have hone : lowerGamma n x / n.factorial + incGamma n x / n.factorial = 1 := by
-    rw [← add_div, lowerGamma_add_incGamma,
-      div_self (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
+    rw [lowerGamma_div_factorial, sub_add_cancel]
   have htop : fockSq (fun z ↦ p.eval z) ≠ ∞ := (memFock_eval p).fockSq_lt_top.ne
   refine (ENNReal.add_le_add_iff_left (ENNReal.mul_ne_top ENNReal.ofReal_ne_top htop :
     ENNReal.ofReal (lowerGamma n x / n.factorial) * fockSq (fun z ↦ p.eval z) ≠ ∞)).1 ?_
@@ -385,11 +379,9 @@ theorem MemFock.sub {f g : ℂ → ℂ} (hf : MemFock f) (hg : MemFock g) :
 /-- Polynomials are dense in the Fock space. -/
 theorem exists_polynomial_fockSq_sub_lt {f : ℂ → ℂ} (hf : MemFock f) {ε : ℝ} (hε : 0 < ε) :
     ∃ p : ℂ[X], fockSq (fun z ↦ f z - p.eval z) < ENNReal.ofReal ε := by
-  set a : ℕ → ℂ := fun k ↦ (k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0 with ha
-  have hfa (z : ℂ) : HasSum (fun k ↦ a k * z ^ k) (f z) := by
-    refine (Complex.hasSum_taylorSeries_of_entire hf.differentiable 0 z).congr_fun fun k ↦ ?_
-    simp only [ha, sub_zero, smul_eq_mul]
-    ring
+  set a : ℕ → ℂ := fun k ↦ (k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0
+  have hfa : ∀ z, HasSum (fun k ↦ a k * z ^ k) (f z) :=
+    hasSum_taylorCoeff_mul_pow hf.differentiable
   set w : ℕ → ℝ≥0∞ := fun k ↦ ENNReal.ofReal (k.factorial / Real.pi ^ k)
   have hfin : ∑' k : ℕ, ‖a k‖ₑ ^ 2 * w k ≠ ∞ :=
     fockSq_of_hasSum hfa ▸ hf.fockSq_lt_top.ne

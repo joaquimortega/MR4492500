@@ -25,3 +25,9 @@ All of `MZFock/IncompleteGamma.lean` is proved; the argument is that of the docu
   `0 ≤ u ≤ 1`, `ln(1+u) ≤ u - u²/6` comes from `1 + w + w²/2 ≤ e^w`, `w = u - u²/6`.
 - Lemma 3.1: the mean value inequality is applied on the closed disc of centre `a` and radius
   `πrτ` (it contains the segment `[a, ζ]`).
+- Lemma 3.1: `Φ(r) ≤ Φ(R)` is stated without radii (`mul_pow_mul_exp_le_of_le`):
+  `d (a+d)ⁿ e^{-a+d}` increases in `a, d ≥ 0` as long as `a + d ≤ n`. It is applied with `a = πr²`,
+  `d = πrτ`, `A = n x`, `D = √(πxn) τ`, so that `R` does not appear.
+- New public lemmas: `lowerGamma_nonneg`, `lowerGamma_div_factorial`, `norm_fockKernel_self`.
+- `erfc → 0` is `MeasureTheory.tendsto_integral_Ioi_zero`; the bound by `e^{-y}` is not needed.
+  Translations of integrals on half-lines are `TauCeti.integral_comp_add_right_Ioi`.

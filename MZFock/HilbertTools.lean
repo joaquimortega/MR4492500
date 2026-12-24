@@ -11,7 +11,14 @@ public import Mathlib
 # Riesz sequences, Bessel sequences and interpolation in a Hilbert space
 
 For a family `v` of vectors of a Hilbert space, the relation between the interpolation problem
-`⟪v i, x⟫ = a i` and the inequalities `A ∑ |a i|² ≤ ‖∑ a i • v i‖² ≤ B ∑ |a i|²`.
+`⟪v i, x⟫ = a i` and the inequalities `A ∑ |a i|² ≤ ‖∑ a i • v i‖² ≤ B ∑ |a i|²`. They are used
+for the interpolation and Riesz conditions of Section 6 of K. Gröchenig, J. Ortega-Cerdà,
+*Marcinkiewicz–Zygmund inequalities for polynomials in Fock space*.
+
+A solution of the interpolation problem with a norm bound comes from the open mapping theorem; it
+gives the lower inequality by Cauchy–Schwarz. Conversely the lower inequality allows to define a
+bounded functional on the span of the `v i`, which is extended by Hahn–Banach and represented by a
+vector. The upper inequality is dual to the Bessel inequality.
 -/
 
 public section

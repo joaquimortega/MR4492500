@@ -12,7 +12,10 @@ public import MZFock.HilbertTools
 # The Fock space as a Hilbert space
 
 The map `c ↦ ∑ c_k e_k` identifies `ℓ²` with the Fock space, and the polynomials of degree at most
-`n` with `ℂⁿ⁺¹`. The value at `z` is the inner product with the vector of the kernel.
+`n` with `ℂⁿ⁺¹`. The value at `z` is the inner product with the vector of the kernel. This gives
+the facts of Section 2 of Gröchenig and Ortega-Cerdà on the reproducing kernels: orthonormality of
+the monomials, the reproducing property, the bounds for point evaluations and the Lipschitz
+estimate of `|f(z)| e^{-π|z|²/2}`.
 
 ## Implementation notes
 
@@ -34,6 +37,14 @@ private theorem norm_sq_monomialFock (k : ℕ) (w : ℂ) :
     Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow, Real.sq_sqrt (by positivity), ← pow_mul,
     mul_comm k 2, pow_mul, mul_pow]
   ring
+
+/-- The normalizations of `e_k` and of the `k`-th Taylor coefficient are inverse to each
+other. -/
+private theorem sqrt_factorial_div_mul_sqrt (k : ℕ) :
+    √(k.factorial / Real.pi ^ k) * √(Real.pi ^ k / k.factorial) = 1 := by
+  rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_one]
+  congr 1
+  field_simp
 
 /-- The conjugates of the values `e_k(w)` are square summable. -/
 theorem memℓp_kernelVec (w : ℂ) : Memℓp (fun k : ℕ ↦ conj (monomialFock k w)) 2 := by
@@ -65,23 +76,6 @@ theorem hasSum_ofL2 (c : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) :
   refine (lp.hasSum_inner (𝕜 := ℂ) (kernelVec z) c).congr_fun fun k ↦ ?_
   rw [RCLike.inner_apply, kernelVec_apply, Complex.conj_conj]
 
-/-- A power series which converges in the whole plane is entire. -/
-private theorem differentiable_of_hasSum_pow {a : ℕ → ℂ} {f : ℂ → ℂ}
-    (hf : ∀ z, HasSum (fun k ↦ a k * z ^ k) (f z)) : Differentiable ℂ f := by
-  intro z
-  set R : ℝ := ‖z‖ + 1 with hR
-  have hsum : Summable fun k ↦ ‖a k * (R : ℂ) ^ k‖ := (hf R).summable.norm
-  have hd : DifferentiableOn ℂ (fun w ↦ ∑' k, a k * w ^ k) (ball 0 R) := by
-    refine Complex.differentiableOn_tsum_of_summable_norm hsum
-      (fun k ↦ by fun_prop) isOpen_ball fun k w hw ↦ ?_
-    rw [mem_ball_zero_iff] at hw
-    rw [norm_mul, norm_mul, norm_pow, norm_pow, Complex.norm_real,
-      Real.norm_of_nonneg (by positivity)]
-    gcongr
-  have he : f = fun w ↦ ∑' k, a k * w ^ k := funext fun w ↦ (hf w).tsum_eq.symm
-  rw [he]
-  exact hd.differentiableAt (isOpen_ball.mem_nhds (by simp [hR]))
-
 /-- The power series of `ofL2 c`, with its Taylor coefficients. -/
 private theorem hasSum_ofL2_pow (c : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) :
     HasSum (fun k ↦ (c k * (√(Real.pi ^ k / k.factorial) : ℝ)) * z ^ k) (ofL2 c z) := by
@@ -92,8 +86,8 @@ private theorem hasSum_norm_sq (c : lp (fun _ : ℕ ↦ ℂ) 2) :
     HasSum (fun k ↦ ‖c k‖ ^ 2) (‖c‖ ^ 2) := by
   simpa using lp.hasSum_norm (p := 2) (by norm_num) c
 
-/-- `ofL2` is an isometry (used before its public statement). -/
-private theorem fockSq_ofL2_aux (c : lp (fun _ : ℕ ↦ ℂ) 2) :
+/-- `ofL2` is an isometry. -/
+theorem fockSq_ofL2 (c : lp (fun _ : ℕ ↦ ℂ) 2) :
     fockSq (ofL2 c) = ENNReal.ofReal (‖c‖ ^ 2) := by
   rw [fockSq_of_hasSum (hasSum_ofL2_pow c), ← (hasSum_norm_sq c).tsum_eq,
     ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) (hasSum_norm_sq c).summable]
@@ -108,11 +102,9 @@ private theorem fockSq_ofL2_aux (c : lp (fun _ : ℕ ↦ ℂ) 2) :
 theorem memFock_iff_exists_ofL2 {f : ℂ → ℂ} : MemFock f ↔ ∃ c, f = ofL2 c := by
   constructor
   · intro hf
-    set a : ℕ → ℂ := fun k ↦ (k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0 with ha
-    have hs : ∀ z, HasSum (fun k ↦ a k * z ^ k) (f z) := fun z ↦ by
-      refine (Complex.hasSum_taylorSeries_of_entire hf.differentiable 0 z).congr_fun fun k ↦ ?_
-      simp only [ha, sub_zero, smul_eq_mul]
-      ring
+    set a : ℕ → ℂ := fun k ↦ (k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0
+    have hs : ∀ z, HasSum (fun k ↦ a k * z ^ k) (f z) :=
+      hasSum_taylorCoeff_mul_pow hf.differentiable
     set d : ℕ → ℂ := fun k ↦ a k * (√(k.factorial / Real.pi ^ k) : ℝ) with hd
     have hsum : Summable fun k ↦ ‖d k‖ ^ 2 := by
       have hfin := hf.fockSq_lt_top.ne
@@ -126,25 +118,22 @@ theorem memFock_iff_exists_ofL2 {f : ℂ → ℂ} : MemFock f ↔ ∃ c, f = ofL
     have hmem : Memℓp d 2 := memℓp_gen (by simpa using hsum)
     refine ⟨⟨d, hmem⟩, funext fun z ↦ (hs z).unique ?_⟩
     refine (hasSum_ofL2_pow ⟨d, hmem⟩ z).congr_fun fun k ↦ ?_
-    have h1 : √(k.factorial / Real.pi ^ k) * √(Real.pi ^ k / k.factorial) = 1 := by
-      rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_one]
-      congr 1
-      field_simp
     change a k * z ^ k = d k * _ * z ^ k
     rw [hd]
     simp only
-    rw [mul_assoc (a k), ← Complex.ofReal_mul, h1, Complex.ofReal_one, mul_one]
+    rw [mul_assoc (a k), ← Complex.ofReal_mul, sqrt_factorial_div_mul_sqrt, Complex.ofReal_one,
+      mul_one]
   · rintro ⟨c, rfl⟩
-    exact ⟨differentiable_of_hasSum_pow (hasSum_ofL2_pow c),
-      (fockSq_ofL2_aux c).trans_lt ENNReal.ofReal_lt_top⟩
+    exact ⟨differentiable_of_hasSum_mul_pow (hasSum_ofL2_pow c),
+      (fockSq_ofL2 c).trans_lt ENNReal.ofReal_lt_top⟩
 
 /-- `ofL2` is additive. -/
-theorem ofL2_add (c d : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) : ofL2 (c + d) z = ofL2 c z + ofL2 d z := by
-  exact inner_add_right _ _ _
+theorem ofL2_add (c d : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) : ofL2 (c + d) z = ofL2 c z + ofL2 d z :=
+  inner_add_right _ _ _
 
 /-- `ofL2` is homogeneous. -/
-theorem ofL2_smul (a : ℂ) (c : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) : ofL2 (a • c) z = a * ofL2 c z := by
-  exact inner_smul_right _ _ _
+theorem ofL2_smul (a : ℂ) (c : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) : ofL2 (a • c) z = a * ofL2 c z :=
+  inner_smul_right _ _ _
 
 /-- `ofL2` is injective. -/
 theorem ofL2_injective : Function.Injective ofL2 := by
@@ -152,16 +141,12 @@ theorem ofL2_injective : Function.Injective ofL2 := by
   have h0 : ofL2 (c - d) = fun _ ↦ 0 := funext fun z ↦ by
     rw [ofL2, inner_sub_right]
     exact sub_eq_zero.2 (congrFun h z)
-  have h1 := fockSq_ofL2_aux (c - d)
+  have h1 := fockSq_ofL2 (c - d)
   rw [h0] at h1
   simp only [fockSq, eNorm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
     zero_mul, lintegral_zero] at h1
   have h2 : ‖c - d‖ ^ 2 ≤ 0 := ENNReal.ofReal_eq_zero.1 h1.symm
   exact sub_eq_zero.1 (norm_eq_zero.1 (sq_eq_zero_iff.1 (le_antisymm h2 (sq_nonneg _))))
-
-/-- `ofL2` is an isometry. -/
-theorem fockSq_ofL2 (c : lp (fun _ : ℕ ↦ ℂ) 2) : fockSq (ofL2 c) = ENNReal.ofReal (‖c‖ ^ 2) := by
-  exact fockSq_ofL2_aux c
 
 /-- `(e^{-π|z|²/2})² = e^{-π|z|²}`. -/
 private theorem exp_half_mul_exp_half (z : ℂ) :
@@ -182,7 +167,7 @@ private theorem eLpNorm_ofL2_mul_exp (c : lp (fun _ : ℕ ↦ ℂ) 2) :
     rw [eNorm_mul, mul_pow, ← ofReal_norm (Complex.ofReal _), Complex.norm_real,
       Real.norm_of_nonneg (Real.exp_pos _).le, ← ENNReal.ofReal_pow (Real.exp_pos _).le, sq,
       sq (Real.exp _), exp_half_mul_exp_half, ← sq]
-  have hc : Continuous (ofL2 c) := (differentiable_of_hasSum_pow (hasSum_ofL2_pow c)).continuous
+  have hc : Continuous (ofL2 c) := (differentiable_of_hasSum_mul_pow (hasSum_ofL2_pow c)).continuous
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
       (by fun_prop : Continuous _).aestronglyMeasurable,
     ENNReal.toReal_ofNat, h, ← ENNReal.rpow_mul]
@@ -235,12 +220,17 @@ private theorem conj_monomialFock_mul (k : ℕ) (z w : ℂ) :
     mul_pow, mul_pow]
   ring
 
+/-- The exponential series of the kernel. -/
+private theorem hasSum_fockKernel (z w : ℂ) :
+    HasSum (fun k : ℕ ↦ (Real.pi * z * conj w) ^ k / (k.factorial : ℂ)) (fockKernel z w) := by
+  rw [fockKernel, Complex.exp_eq_exp_ℂ]
+  exact NormedSpace.expSeries_div_hasSum_exp _
+
 /-- The reproducing property in `ℓ²`: `⟨k_z, k_w⟩ = k(z, w)`. -/
 theorem inner_kernelVec (z w : ℂ) : inner ℂ (kernelVec z) (kernelVec w) = fockKernel z w := by
   have h := hasSum_ofL2 (kernelVec w) z
   have h2 : HasSum (fun k ↦ kernelVec w k * monomialFock k z) (fockKernel z w) := by
-    rw [fockKernel, Complex.exp_eq_exp_ℂ]
-    refine (NormedSpace.expSeries_div_hasSum_exp _).congr_fun fun k ↦ ?_
+    refine (hasSum_fockKernel z w).congr_fun fun k ↦ ?_
     rw [kernelVec_apply, conj_monomialFock_mul]
   exact h.unique h2
 
@@ -305,13 +295,13 @@ theorem inner_kernelVecN (n : ℕ) (z w : ℂ) :
   rw [RCLike.inner_apply, Complex.conj_conj, conj_monomialFock_mul]
 
 /-- `‖k_{n,w}‖² = |kₙ(w, w)|`. -/
-private theorem norm_sq_kernelVecN (n : ℕ) (w : ℂ) :
+theorem norm_sq_kernelVecN (n : ℕ) (w : ℂ) :
     ‖kernelVecN n w‖ ^ 2 = ‖fockKernelN n w w‖ := by
   rw [← inner_kernelVecN, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
     abs_of_nonneg (norm_nonneg _)]
 
 /-- `‖k_w‖² = |k(w, w)|`. -/
-private theorem norm_sq_kernelVec (w : ℂ) : ‖kernelVec w‖ ^ 2 = ‖fockKernel w w‖ := by
+theorem norm_sq_kernelVec (w : ℂ) : ‖kernelVec w‖ ^ 2 = ‖fockKernel w w‖ := by
   rw [← inner_kernelVec, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal,
     abs_of_nonneg (norm_nonneg _)]
 
@@ -424,14 +414,10 @@ theorem integral_mul_conj_fockKernelN {n : ℕ} {p : ℂ[X]} (hp : p.natDegree �
     have he : p.eval z = ∑ k ∈ Finset.range (n + 1), c k * monomialFock k z := by
       rw [eval_eq_sum_range' (Nat.lt_succ_iff.2 hp)]
       refine Finset.sum_congr rfl fun k _ ↦ ?_
-      have h1 : √(k.factorial / Real.pi ^ k) * √(Real.pi ^ k / k.factorial) = 1 := by
-        rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_one]
-        congr 1
-        field_simp
       change _ = d k * monomialFock k z
       simp only [hd, monomialFock]
-      rw [mul_assoc (p.coeff k), ← mul_assoc ((√_ : ℝ) : ℂ), ← Complex.ofReal_mul, h1,
-        Complex.ofReal_one, one_mul]
+      rw [mul_assoc (p.coeff k), ← mul_assoc ((√_ : ℝ) : ℂ), ← Complex.ofReal_mul,
+        sqrt_factorial_div_mul_sqrt, Complex.ofReal_one, one_mul]
     rw [he]
     exact hasSum_sum_of_ne_finset_zero h0
   have hk : ∀ z, fockKernelN n z w = ofL2 (kernelVecTrunc n w) z := fun z ↦
@@ -446,20 +432,15 @@ theorem integral_mul_conj_fockKernelN {n : ℕ} {p : ℂ[X]} (hp : p.natDegree �
 
 /-- The kernels `kₙ` converge to `k`. -/
 theorem tendsto_fockKernelN (z w : ℂ) :
-    Tendsto (fun n ↦ fockKernelN n z w) atTop (𝓝 (fockKernel z w)) := by
-  have h : HasSum (fun k : ℕ ↦ (Real.pi * z * conj w) ^ k / (k.factorial : ℂ))
-      (fockKernel z w) := by
-    rw [fockKernel, Complex.exp_eq_exp_ℂ]
-    exact NormedSpace.expSeries_div_hasSum_exp _
-  exact h.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)
+    Tendsto (fun n ↦ fockKernelN n z w) atTop (𝓝 (fockKernel z w)) :=
+  (hasSum_fockKernel z w).tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)
 
 /-- Cauchy–Schwarz for the square of the extended norm. -/
 private theorem enorm_inner_sq_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     (x y : E) : ‖inner ℂ x y‖ₑ ^ 2 ≤ ENNReal.ofReal (‖y‖ ^ 2) * ENNReal.ofReal (‖x‖ ^ 2) := by
-  rw [← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_mul (by positivity),
-    ← mul_pow, mul_comm ‖y‖]
-  gcongr
-  exact norm_inner_le_norm x y
+  rw [ENNReal.ofReal_pow (norm_nonneg _), ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm,
+    ofReal_norm, ← mul_pow, mul_comm ‖y‖ₑ]
+  exact pow_left_mono 2 (eNorm_inner_le_eNorm x y)
 
 /-- `|p(λ)|² ≤ ‖p‖² kₙ(λ, λ)` for `p ∈ 𝒫ₙ`. -/
 theorem enorm_eval_sq_le {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) (w : ℂ) :
@@ -483,8 +464,7 @@ private noncomputable def unitVec (z : ℂ) : lp (fun _ : ℕ ↦ ℂ) 2 :=
 private theorem norm_unitVec (z : ℂ) : ‖unitVec z‖ = 1 := by
   have h : ‖kernelVec z‖ = Real.exp (Real.pi * ‖z‖ ^ 2 / 2) := by
     refine (sq_eq_sq₀ (norm_nonneg _) (Real.exp_pos _).le).1 ?_
-    rw [norm_sq_kernelVec, fockKernel_self, Complex.norm_real,
-      Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_natCast_mul]
+    rw [norm_sq_kernelVec, norm_fockKernel_self, ← Real.exp_natCast_mul]
     ring_nf
   rw [unitVec, norm_smul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le, h,
     ← Real.exp_add, neg_add_cancel, Real.exp_zero]

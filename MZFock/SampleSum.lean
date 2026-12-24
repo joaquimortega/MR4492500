@@ -10,7 +10,12 @@ public import MZFock.Defs
 /-!
 # Sampling sums
 
-Elementary properties of the sums `∑_{λ ∈ Λ} |f(λ)|² / K(λ, λ)`.
+Elementary properties of the sums `∑_{λ ∈ Λ} |f(λ)|² / K(λ, λ)` of the sampling inequalities of
+K. Gröchenig, J. Ortega-Cerdà, *Marcinkiewicz–Zygmund inequalities for polynomials in Fock space*:
+monotonicity and subadditivity in the set of points, comparison of kernels and finite sets. All are
+termwise estimates of sums in `[0, ∞]`.
+
+Copied from `MZPolynomials/SampleSum.lean` of MR4289270.
 -/
 
 public section
@@ -21,6 +26,7 @@ open scoped ENNReal NNReal ComplexConjugate Topology
 namespace MZFock
 
 variable {K K' : ℂ → ℂ → ℂ} {Λ Λ' : Set ℂ} {f g : ℂ → ℂ}
+
 /-- `|x + y|² ≤ 2 |x|² + 2 |y|²` for the extended norm. -/
 theorem enorm_add_sq_le {E : Type*} [SeminormedAddCommGroup E] (x y : E) :
     ‖x + y‖ₑ ^ 2 ≤ 2 * ‖x‖ₑ ^ 2 + 2 * ‖y‖ₑ ^ 2 := by
