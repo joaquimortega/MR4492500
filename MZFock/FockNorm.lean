@@ -47,6 +47,11 @@ theorem fockSq_eval {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) :
 theorem memFock_eval (p : ℂ[X]) : MemFock fun z ↦ p.eval z := by
   sorry
 
+/-- The disc `π|z|² ≤ x` is the closed disc of radius `√(x/π)`. -/
+theorem fockDisc_eq_closedBall {x : ℝ} (hx : 0 ≤ x) :
+    fockDisc x = closedBall 0 √(x / Real.pi) := by
+  sorry
+
 /-- **(6).** `∫_{B_ρ} |z|^{2k} e^{-π|z|²} dm(z) = γ(k + 1, πρ²) / πᵏ`. -/
 theorem integral_fockDisc_norm_pow (k : ℕ) {ρ : ℝ} (hρ : 0 ≤ ρ) :
     ∫ z in closedBall (0 : ℂ) ρ, ‖z‖ ^ (2 * k) * Real.exp (-(Real.pi * ‖z‖ ^ 2)) =
@@ -68,6 +73,11 @@ theorem lemma2_2 {n : ℕ} {p : ℂ[X]} (hp : p.natDegree ≤ n) {x : ℝ} (hx :
 /-- `‖f + g‖² ≤ 2 ‖f‖² + 2 ‖g‖²`. -/
 theorem fockSq_add_le {f g : ℂ → ℂ} (hf : Continuous f) :
     fockSq (fun z ↦ f z + g z) ≤ 2 * fockSq f + 2 * fockSq g := by
+  sorry
+
+/-- The difference of two functions of the Fock space is in the Fock space. -/
+theorem MemFock.sub {f g : ℂ → ℂ} (hf : MemFock f) (hg : MemFock g) :
+    MemFock fun z ↦ f z - g z := by
   sorry
 
 /-- Polynomials are dense in the Fock space. -/

@@ -68,6 +68,11 @@ theorem incGamma_le_factorial (n : ℕ) {x : ℝ} (hx : 0 ≤ x) : incGamma n x 
 theorem incGamma_antitoneOn (n : ℕ) : AntitoneOn (incGamma n) (Ici 0) := by
   sorry
 
+/-- `x^{n-N} Γ(N + 1, x) ≤ Γ(n + 1, x)`, used in the proof of Theorem 5.1. -/
+theorem pow_mul_incGamma_le {N n : ℕ} (h : N ≤ n) {x : ℝ} (hx : 0 ≤ x) :
+    x ^ (n - N) * incGamma N x ≤ incGamma n x := by
+  sorry
+
 /-- `Γ(n + 1, x) → 0` as `x → ∞`. -/
 theorem tendsto_incGamma_atTop (n : ℕ) : Tendsto (incGamma n) atTop (𝓝 0) := by
   sorry
@@ -142,6 +147,11 @@ theorem proposition3_1_v (n : ℕ) : 1 / 2 < incGamma n n / n.factorial := by
 
 /-- `k(z, z) = e^{π|z|²}`. -/
 theorem fockKernel_self (z : ℂ) : fockKernel z z = (Real.exp (Real.pi * ‖z‖ ^ 2) : ℝ) := by
+  sorry
+
+/-- The norm of the kernel on the diagonal. -/
+theorem norm_fockKernelN_self (n : ℕ) (z : ℂ) : ‖fockKernelN n z z‖ =
+    Real.exp (Real.pi * ‖z‖ ^ 2) * (incGamma n (Real.pi * ‖z‖ ^ 2) / n.factorial) := by
   sorry
 
 /-- `kₙ(z, z) > 0`. -/

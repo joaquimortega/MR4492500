@@ -46,6 +46,12 @@ theorem enorm_deriv_sq_mul_exp_le {ρ : ℝ} (hρ : 0 < ρ) :
         C * ∫⁻ z in ball w ρ, ‖f z‖ₑ ^ 2 * ENNReal.ofReal (Real.exp (-(Real.pi * ‖z‖ ^ 2))) := by
   sorry
 
+/-- The integrals over the disjoint discs of radius `δ/2` centred at the points of a set with
+separation `δ` add up to the integral over the union. -/
+theorem tsum_lintegral_ball_eq {δ : ℝ} (hδ : 0 < δ) (hΛ : IsSeparatedBy δ Λ) (F : ℂ → ℝ≥0∞) :
+    ∑' w : Λ, ∫⁻ z in ball (w : ℂ) (δ / 2), F z = ∫⁻ z in ⋃ w ∈ Λ, ball w (δ / 2), F z := by
+  sorry
+
 /-- **(13)** for one separated set. The discs of radius `δ/2` are disjoint, so the constant is
 `c_{δ/2}`; with `c_δ`, as in the paper, the discs in the proof overlap. -/
 theorem sampleSum_le_of_isSeparatedBy (hf : Differentiable ℂ f) {δ : ℝ} (hδ : 0 < δ)
@@ -92,7 +98,7 @@ theorem exists_upper_iff_isRelativelySeparated :
 
 /-- A separated set has at most `(2r/δ + 1)²` points in a disc of radius `r`. -/
 theorem IsSeparatedBy.encard_inter_closedBall_le {δ : ℝ} (hδ : 0 < δ) (hΛ : IsSeparatedBy δ Λ)
-    (z : ℂ) {r : ℝ} (hr : 0 ≤ r) :
+    (z : ℂ) (r : ℝ) :
     ((Λ ∩ closedBall z r).encard : ℝ≥0∞) ≤ ENNReal.ofReal ((2 * r / δ + 1) ^ 2) := by
   sorry
 

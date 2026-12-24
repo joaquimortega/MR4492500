@@ -5,9 +5,9 @@ Lean: library `MZFock`, namespace `MZFock`; dependency AnalysisToolkit v0.3.0 (M
 | Module | Paper | Document | Depends on |
 |---|---|---|---|
 | `Defs` | all definitions | – | – |
-| `SampleSum`, `HilbertTools` | sampling sums; Riesz, Bessel, interpolation in Hilbert spaces | A | Defs |
+| `SampleSum`, `HilbertTools` | sampling sums; Riesz, Bessel, interpolation in Hilbert spaces | A | Defs (`SampleSum`) |
 | `IncompleteGamma` | Lemma 2.1, Section 3, appendix | B | Defs |
-| `FockNorm`, `FockHilbert` | Section 2: (3), (6), Lemma 2.2, reproducing kernels | C | IncompleteGamma, HilbertTools |
+| `FockNorm`, `FockHilbert` | Section 2: (3), (6), Lemma 2.2, reproducing kernels | C | SampleSum, IncompleteGamma, HilbertTools (`FockHilbert`) |
 | `Tail` | (12), (13), separated sets | D | FockHilbert |
 | `SamplingToMZ` | Theorem 4.1 = 1.1 (i) | E | Tail |
 | `Distribution` | Lemma 5.1, the transition region | E | Tail |

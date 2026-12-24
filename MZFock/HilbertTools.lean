@@ -33,7 +33,7 @@ theorem exists_interpolation_constant [CompleteSpace H]
 
 /-- Interpolation with the constant `M` gives the lower Riesz inequality with the constant
 `M⁻¹`. -/
-theorem le_norm_sum_sq_of_interpolation {s : Finset ι} {M : ℝ} (hM : 0 < M) (a : ι → ℂ)
+theorem le_norm_sum_sq_of_interpolation {s : Finset ι} {M : ℝ} (a : ι → ℂ)
     (h : ∃ x : H, (∀ i ∈ s, inner ℂ (v i) x = a i) ∧ ‖x‖ ^ 2 ≤ M * ∑ i ∈ s, ‖a i‖ ^ 2) :
     M⁻¹ * ∑ i ∈ s, ‖a i‖ ^ 2 ≤ ‖∑ i ∈ s, a i • v i‖ ^ 2 := by
   sorry
@@ -56,7 +56,7 @@ theorem norm_sum_sq_le_iff_sum_inner_sq_le {s : Finset ι} {B : ℝ} (hB : 0 ≤
 /-- For a number of vectors equal to the dimension, the lower frame inequality implies the lower
 Riesz inequality with the same constant. -/
 theorem le_norm_sum_sq_of_card_eq_finrank [FiniteDimensional ℂ H] {s : Finset ι} {A : ℝ}
-    (hA : 0 < A) (hs : s.card = Module.finrank ℂ H)
+    (hs : s.card = Module.finrank ℂ H)
     (h : ∀ x : H, A * ‖x‖ ^ 2 ≤ ∑ i ∈ s, ‖inner ℂ (v i) x‖ ^ 2) (a : ι → ℂ) :
     A * ∑ i ∈ s, ‖a i‖ ^ 2 ≤ ‖∑ i ∈ s, a i • v i‖ ^ 2 := by
   sorry

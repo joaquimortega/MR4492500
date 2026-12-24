@@ -22,10 +22,19 @@ open scoped ENNReal NNReal ComplexConjugate Topology
 
 namespace MZFock
 
+/-- The conjugates of the values `e_k(w)` are square summable. -/
+theorem memℓp_kernelVec (w : ℂ) : Memℓp (fun k : ℕ ↦ conj (monomialFock k w)) 2 := by
+  sorry
+
+/-- The truncated sequence is square summable. -/
+theorem memℓp_kernelVecTrunc (n : ℕ) (w : ℂ) :
+    Memℓp (fun k : ℕ ↦ if k ≤ n then conj (monomialFock k w) else 0) 2 := by
+  sorry
+
 /-- The vector of `ℓ²` which represents the kernel `k(·, w)`: its coordinates are the conjugates of
 `e_k(w)`. -/
 noncomputable def kernelVec (w : ℂ) : lp (fun _ : ℕ ↦ ℂ) 2 :=
-  ⟨fun k ↦ conj (monomialFock k w), sorry⟩
+  ⟨fun k ↦ conj (monomialFock k w), memℓp_kernelVec w⟩
 
 /-- The coordinates of `kernelVec`. -/
 theorem kernelVec_apply (w : ℂ) (k : ℕ) : kernelVec w k = conj (monomialFock k w) := rfl
@@ -40,6 +49,18 @@ theorem hasSum_ofL2 (c : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) :
 
 /-- The Fock space is the image of `ℓ²`. -/
 theorem memFock_iff_exists_ofL2 {f : ℂ → ℂ} : MemFock f ↔ ∃ c, f = ofL2 c := by
+  sorry
+
+/-- `ofL2` is additive. -/
+theorem ofL2_add (c d : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) : ofL2 (c + d) z = ofL2 c z + ofL2 d z := by
+  sorry
+
+/-- `ofL2` is homogeneous. -/
+theorem ofL2_smul (a : ℂ) (c : lp (fun _ : ℕ ↦ ℂ) 2) (z : ℂ) : ofL2 (a • c) z = a * ofL2 c z := by
+  sorry
+
+/-- `ofL2` is injective. -/
+theorem ofL2_injective : Function.Injective ofL2 := by
   sorry
 
 /-- `ofL2` is an isometry. -/
@@ -97,11 +118,25 @@ theorem exists_polynomial_fockKernelN (n : ℕ) (w : ℂ) :
 
 /-- The vector of `ℓ²` which represents the kernel `kₙ(·, w)`: the truncation of `kernelVec w`. -/
 noncomputable def kernelVecTrunc (n : ℕ) (w : ℂ) : lp (fun _ : ℕ ↦ ℂ) 2 :=
-  ⟨fun k ↦ if k ≤ n then conj (monomialFock k w) else 0, sorry⟩
+  ⟨fun k ↦ if k ≤ n then conj (monomialFock k w) else 0, memℓp_kernelVecTrunc n w⟩
 
 /-- The function represented by `kernelVecTrunc n w` is `kₙ(·, w)`. -/
 theorem ofL2_kernelVecTrunc (n : ℕ) (w z : ℂ) :
     ofL2 (kernelVecTrunc n w) z = fockKernelN n z w := by
+  sorry
+
+/-- The norm of a combination of normalized kernels of the Fock space, in `ℓ²`. -/
+theorem fockSq_sum_normKernel (s : Finset ℂ) (a : ℂ → ℂ) :
+    fockSq (fun z ↦ ∑ w ∈ s, a w * normKernel fockKernel w z) =
+      ENNReal.ofReal
+        (‖∑ w ∈ s, a w • ((√‖fockKernel w w‖)⁻¹ : ℂ) • kernelVec w‖ ^ 2) := by
+  sorry
+
+/-- The norm of a combination of normalized kernels of `𝒫ₙ`, at the points `v w`, in `ℓ²`. -/
+theorem fockSq_sum_normKernel_trunc (n : ℕ) (s : Finset ℂ) (a v : ℂ → ℂ) :
+    fockSq (fun z ↦ ∑ w ∈ s, a w * normKernel (fockKernelN n) (v w) z) =
+      ENNReal.ofReal (‖∑ w ∈ s, a w • ((√‖fockKernelN n (v w) (v w)‖)⁻¹ : ℂ) •
+        kernelVecTrunc n (v w)‖ ^ 2) := by
   sorry
 
 /-- `⟨k_{n,z}, k_{n,w}⟩ = kₙ(z, w)` in `ℓ²`. -/

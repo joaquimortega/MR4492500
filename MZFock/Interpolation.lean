@@ -20,6 +20,13 @@ open scoped ENNReal NNReal ComplexConjugate Topology
 
 namespace MZFock
 
+/-- Interpolation in the Fock space with a bound for the norm. -/
+theorem IsInterpolatingFock.exists_constant {Λ : Set ℂ} (h : IsInterpolatingFock Λ) :
+    ∃ M : ℝ, 0 < M ∧ ∀ a : ℂ → ℂ, ∑' w : Λ, ‖a w‖ₑ ^ 2 < ∞ → ∃ f : ℂ → ℂ, MemFock f ∧
+      (∀ w ∈ Λ, f w * Real.exp (-(Real.pi * ‖w‖ ^ 2 / 2)) = a w) ∧
+        fockSq f ≤ ENNReal.ofReal M * ∑' w : Λ, ‖a w‖ₑ ^ 2 := by
+  sorry
+
 /-- A set of interpolation is uniformly separated. -/
 theorem IsInterpolatingFock.exists_isSeparatedBy {Λ : Set ℂ} (h : IsInterpolatingFock Λ) :
     ∃ δ : ℝ, 0 < δ ∧ IsSeparatedBy δ Λ := by
@@ -40,7 +47,7 @@ theorem isInterpolatingFock_iff_riesz {Λ : Set ℂ} :
 
 /-- For the kernels of `𝒫ₙ` the lower Riesz inequality with the constant `A` is interpolation with
 `‖p‖² ≤ A⁻¹ ‖a‖²`. (The paper writes `A` in place of `A⁻¹` after Definition 6.1.) -/
-theorem lowerRiesz_iff_interpolation {n : ℕ} {Λ : Set ℂ} (hΛ : Λ.Finite) {A : ℝ} (hA : 0 < A) :
+theorem lowerRiesz_iff_interpolation {n : ℕ} {Λ : Set ℂ} {A : ℝ} (hA : 0 < A) :
     LowerRiesz A (fockKernelN n) Λ ↔ ∀ a : ℂ → ℂ, ∃ p : ℂ[X],
       p.natDegree ≤ n ∧ (∀ w ∈ Λ, p.eval w / (√‖fockKernelN n w w‖ : ℝ) = a w) ∧
         fockSq (fun z ↦ p.eval z) ≤ ENNReal.ofReal A⁻¹ * ∑' w : Λ, ‖a w‖ₑ ^ 2 := by
@@ -48,7 +55,7 @@ theorem lowerRiesz_iff_interpolation {n : ℕ} {Λ : Set ℂ} (hΛ : Λ.Finite) 
 
 /-- For the kernels of `𝒫ₙ` the upper Riesz inequality is the upper Marcinkiewicz–Zygmund
 inequality. -/
-theorem upperRiesz_iff_upperMZ {n : ℕ} {Λ : Set ℂ} {B : ℝ} (hB : 0 ≤ B) :
+theorem upperRiesz_iff_upperMZ {n : ℕ} {Λ : Set ℂ} {B : ℝ} :
     UpperRiesz B (fockKernelN n) Λ ↔ UpperMZ B n Λ := by
   sorry
 
@@ -65,7 +72,7 @@ theorem gramMatrix_eq_integral (n : ℕ) (s : Finset ℂ) (μ w : s) :
 open scoped ComplexOrder in
 /-- The condition after Definition 6.1: the lower Riesz inequality with the constant `A` means that
 the smallest eigenvalue of the Gram matrix is at least `A`. -/
-theorem lowerRiesz_iff_posSemidef {n : ℕ} (s : Finset ℂ) {A : ℝ} (hA : 0 ≤ A) :
+theorem lowerRiesz_iff_posSemidef {n : ℕ} (s : Finset ℂ) {A : ℝ} :
     LowerRiesz A (fockKernelN n) s ↔ (gramMatrix n s - (A : ℂ) • 1).PosSemidef := by
   sorry
 

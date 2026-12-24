@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import MZFock.SamplingToMZ
 public import MZFock.MZToSampling
 public import MZFock.InterpolationLimits
 
@@ -29,7 +30,7 @@ theorem not_isSamplingFock_and_isInterpolatingFock (Λ : Set ℂ) :
 
 /-- A set of `n + 1` points with the lower Marcinkiewicz–Zygmund inequality for `𝒫ₙ` satisfies the
 lower Riesz inequality with the same constant. -/
-theorem lowerRiesz_of_lowerMZ {A : ℝ} (hA : 0 < A) {n : ℕ} {Λ : Set ℂ} (h : LowerMZ A n Λ)
+theorem lowerRiesz_of_lowerMZ {A : ℝ} {n : ℕ} {Λ : Set ℂ} (h : LowerMZ A n Λ)
     (hn : Λ.encard = (n + 1 : ℕ)) : LowerRiesz A (fockKernelN n) Λ := by
   sorry
 

@@ -7,7 +7,8 @@ Usage: python3 scripts/check_statements.py [REF] [TARGET_DIR]
 
 For every `theorem`/`lemma`/`def`/`abbrev`/`structure`/`instance` in `MZFock/**`
 present at REF, the statement (text from the keyword to the first top-level `:=`, `where` or
-`|`, whitespace-normalised, comments removed) must be identical in TARGET_DIR.  New declarations
+`|`, whitespace-normalised, comments removed) must be identical in TARGET_DIR; definitions,
+structures and instances are compared with their bodies.  New declarations
 are allowed; a declaration moved to another file with the same statement is accepted; removed or
 changed ones are reported.  Exit code 1 if anything changed.
 """
@@ -40,6 +41,9 @@ def statements(text: str) -> dict:
             if j != -1:
                 cut = min(cut, j)
         key = m.group(2)
+        if m.group(1) not in ("theorem", "lemma"):
+            # definitions and structures are compared whole (up to the first blank line)
+            cut = (chunk.rstrip() + "\n\n").index("\n\n")
         out[key] = " ".join(chunk[:cut].split())
     return out
 

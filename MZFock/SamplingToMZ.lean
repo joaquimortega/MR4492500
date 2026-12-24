@@ -21,7 +21,7 @@ namespace MZFock
 /-- **Theorem 4.1**, with the constants: if `Λ` is a sampling set with bounds `A`, `B`, the lower
 bound for the sets `Λ ∩ B_{ρₙ}`, `πρₙ² = n + √n τ`, is as close to `A` as we want for `τ` large, and
 the upper bound is `4 B / erfc(τ/√2)`. -/
-theorem theorem4_1_bounds {Λ : Set ℂ} {A B : ℝ} (hA : 0 < A) (hB : 0 < B)
+theorem theorem4_1_bounds {Λ : Set ℂ} {A B : ℝ} (hA : 0 < A)
     (hΛ : SamplingBounds A B Λ) {η : ℝ} (hη : 0 < η) :
     ∃ τ₀ : ℝ, 0 < τ₀ ∧ ∀ τ ≥ τ₀, ∃ n₀ : ℕ, ∀ n ≥ n₀,
       (Λ ∩ fockDisc (n + √n * τ)).Finite ∧

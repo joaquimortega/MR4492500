@@ -10,7 +10,8 @@ Dominated convergence: if `u ≥ 1`, `ln(1+u)-u ≤ -(1-ln2)u`, so `g_n ≤ e^{-
 **False for `τ>√n`:** `n=1`, `τ=2`: `Γ(2,-1)=e(1-1)=0`, and `1>e^{-2}`.
 **`one_sub_incGamma_le`:** `τ=(n-x)/√n` in (iii); `x=n` (and `n=0`): the right side is `1`. **(iv)** For `0≤x≤R`, `n≥2R`, `(n-x)²/(2n) ≥ n/8`.
 **(v)** `n=0`: `Q=1`. `n≥1`: `∫_0^nt^ne^{-t}dt=∫_0^n(n-s)^ne^{-(n-s)}ds ≤ ∫_0^n(n+s)^ne^{-(n+s)}ds=∫_n^{2n}t^ne^{-t}dt<Γ(n+1,n)`, because `(1-u)e^u ≤ (1+u)e^{-u}`, `0≤u≤1` (`e^{2u}(1-u) ≤ 1+u`: compare derivatives or series). The sum of both sides is `n!`.
-**Kernels.** From `lemma2_1_diag`: `K_n(z)=K(z)Q_n(π|z|²)`; `Q_n ≤ 1`; for `π|z|² ≤ n`, `Q_n(π|z|²) ≥ Q_n(n)>1/2`. **Corollary 3.1:** `x_n=max(n+√nτ,0)`. For `n≥n₀` (ii) gives `Q_n(x) ≥ erfc(τ/√2)/4` on `0≤x≤x_n`; for the finitely many `n<n₀`, `Q_n(x) ≥ Q_n(x_n)>0`; `c` is the minimum.
+**`pow_mul_incGamma_le`:** `t^n ≥ x^{n-N}t^N` for `t≥x`.
+**Kernels.** From `lemma2_1_diag` (`norm_fockKernelN_self`): `K_n(z)=K(z)Q_n(π|z|²)`; `Q_n ≤ 1`; for `π|z|² ≤ n`, `Q_n(π|z|²) ≥ Q_n(n)>1/2`. **Corollary 3.1:** `x_n=max(n+√nτ,0)`. For `n≥n₀` (ii) gives `Q_n(x) ≥ erfc(τ/√2)/4` on `0≤x≤x_n`; for the finitely many `n<n₀`, `Q_n(x) ≥ Q_n(x_n)>0`; `c` is the minimum.
 
 **Lemma 3.1.** If `ε≥1` or `τ<0` there is nothing to prove. `r=|z|`, `a=πr²`, `ζ=πz w̄`, `|ζ-a|=πr|w-z| ≤ πrτ`. On the segment `[a,ζ]`, `|Q_n'(t)|=|t|^ne^{-Re t}/n! ≤ (a+πrτ)^ne^{-a+πrτ}/n!`. Mean value inequality: the difference is at most
 `Φ(r)=πrτ(πr²+πrτ)^ne^{-πr²+πrτ}/n!`.

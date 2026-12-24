@@ -60,6 +60,11 @@ theorem WeaklyConverges.limsup_le {Λ : ℕ → Set ℂ} {L : Set ℂ} (h : Weak
     limsup (fun n ↦ ∑' a : (Λ n ∩ S : Set ℂ), F a) atTop ≤ K * ∑' a : (L ∩ S : Set ℂ), F a := by
   sorry
 
+/-- The terms of the sampling sums are continuous functions of the point. -/
+theorem continuous_enorm_sq_div_fockKernel {f : ℂ → ℂ} (hf : Continuous f) :
+    Continuous fun z ↦ ‖f z‖ₑ ^ 2 / ‖fockKernel z z‖ₑ := by
+  sorry
+
 /-- (15) for uniformly separated sets, when the limit has no point in the boundary of the disc. -/
 theorem WeaklyConverges.tendsto_sampleSum {Λ : ℕ → Set ℂ} {L : Set ℂ} (h : WeaklyConverges Λ L)
     {δ : ℝ} (hδ : 0 < δ) (hsep : ∀ n, IsSeparatedBy δ (Λ n)) {c : ℂ} {r : ℝ}
